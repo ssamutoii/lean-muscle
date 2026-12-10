@@ -10,6 +10,42 @@
   const fire = () => { try { window.dispatchEvent(new Event('lmt-move')); } catch (e) {} };
   const KEY = 'lmt-run', MAXV = { run: 9, walk: 4, cycle: 25 };
 
+  // ---------- platform helpers, the same on iPhone and Android ----------
+  const UA = navigator.userAgent || '', IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  // Keep the screen on: Screen Wake Lock where it works (Android, iOS 18.4+ home-screen apps), otherwise a tiny silent looping video.
+  const awake = { want: 0, lock: null, vid: null };
+  async function awakeOn() {
+    awake.want++;
+    try { if (navigator.wakeLock && !awake.lock) { awake.lock = await navigator.wakeLock.request('screen'); awake.lock.addEventListener('release', () => { awake.lock = null; }); return; } if (awake.lock) return; } catch (e) { awake.lock = null; }
+    try {
+      if (!awake.vid) { const v = document.createElement('video'); v.src = 'media/awake.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;bottom:0'; document.body.appendChild(v); awake.vid = v; }
+      const pr = awake.vid.play(); if (pr && pr.catch) pr.catch(() => {});
+    } catch (e) {}
+  }
+  function awakeOff(all) {
+    awake.want = all ? 0 : Math.max(0, awake.want - 1); if (awake.want) return;
+    try { awake.lock && awake.lock.release(); } catch (e) {} awake.lock = null;
+    try { awake.vid && awake.vid.pause(); } catch (e) {}
+  }
+  // iPhone drops the wake lock when you leave the app; take it again on return or on the next tap.
+  const reAwake = () => { if (awake.want && !awake.lock) { awake.want--; awakeOn(); } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reAwake(); });
+  document.addEventListener('pointerdown', reAwake, { passive: true });
+  // Sound for timers: iPhone only plays Web Audio after a tap, so unlock it on the first touch.
+  let actx = null;
+  const unlock = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); } catch (e) {} };
+  ['pointerdown', 'touchend'].forEach(t => document.addEventListener(t, function once() { unlock(); document.removeEventListener(t, once); }, { passive: true }));
+  function beep() {
+    try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {}
+    try { const c = actx || (actx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); [0, 0.32].forEach(t0 => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t0 + 0.28); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + 0.3); }); } catch (e) {}
+  }
+  // Save a file: the share sheet on iPhone (home-screen apps can't download), a normal download elsewhere.
+  async function saveFile(name, text, type) {
+    const blob = new Blob([text], { type });
+    try { if (IOS && navigator.canShare) { const f = new File([blob], name, { type }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'shared'; } } } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'downloaded'; } catch (e) { return 'failed'; }
+  }
+
   // ---------- heart rate ----------
   const hr = { dev: null, ch: null, bpm: null, name: '', state: 'off', err: '', buf: [], last: 0, retry: 0 };
   try { const b = JSON.parse(localStorage.getItem('lmt-hrbuf') || '[]'); if (Array.isArray(b)) hr.buf = b.filter(x => Date.now() - x[0] < 6 * 36e5); } catch (e) {}
@@ -55,13 +91,14 @@
   };
 
   // ---------- GPS ----------
-  let run = null, watch = null, wl = null;
+  let run = null, watch = null;
   try { run = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   const persist = () => { try { run ? localStorage.setItem(KEY, JSON.stringify(run)) : localStorage.removeItem(KEY); } catch (e) {} };
   const now = () => Date.now();
   const moving = r => (r.paused ? r.pausedAt : now()) - r.t0 - r.pauseMs;
-  async function lock(on) { try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } else if (!on && wl) { await wl.release(); wl = null; } } catch (e) { wl = null; } }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && run && !run.paused) { lock(true); if (run.gps && watch == null) startWatch(); } });
+  let locked = false;
+  function lock(on) { if (on && !locked) { locked = true; awakeOn(); } else if (!on && locked) { locked = false; awakeOff(); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && run && !run.paused && run.gps && watch == null) startWatch(); });
 
   function onPos(p) {
     if (!run) return;
@@ -142,5 +179,5 @@
   }
 
   const pace = s => { if (!(s > 0 && isFinite(s) && s < 3600)) return '–:––'; const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  window.LMTMove = { HR, RUN, routeSvg, tcx, dist, simplify, pace };
+  window.LMTMove = { HR, RUN, routeSvg, tcx, dist, simplify, pace, IOS, awakeOn, awakeOff, beep, saveFile, standalone: () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) };
 })();

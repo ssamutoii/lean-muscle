@@ -671,15 +671,45 @@
     Calves: [[[-21,252],[-30,264],[-29,284],[-23,294],[-20,278]], [[-11,252],[-19,252],[-19,278],[-16,292],[-11,282],[-10,266]]]
   };
   const BACK_DECOR = [[[-1,106],[-8,112],[-11,140],[-2,152]]];
+  // Glass body: see-through skin with a faint skeleton and a beating heart behind the muscles.
+  // Worked muscles glow and breathe; colour shows sets (thr = counts for the 3 colour steps).
+  const RIBS = [[-3,62,-22,66,-27,76],[-3,72,-24,76,-29,88],[-3,82,-24,87,-28,99],[-3,92,-21,97,-24,108]];
   function bodyMap(c, opt) {
-    opt = opt || {}; const thr = opt.thr, sel = opt.sel || '';
+    opt = opt || {}; const thr = opt.thr, sel = opt.sel || '', still = !!opt.still, beat = (60 / Math.max(40, Math.min(200, opt.bpm || 64))).toFixed(2);
     const both = (pts, cx, attrs) => { const d = smooth(pts); return `<path d="${d}" transform="translate(${cx} 0)" ${attrs}/><path d="${d}" transform="translate(${cx} 0) scale(-1 1)" ${attrs}/>`; };
-    const st = m => sel === m ? 'stroke="#ffffff" stroke-width="2.2"' : 'stroke="#0d1524" stroke-width="1.6"';
-    const mus = (set, cx) => Object.keys(set).map(m => set[m].map(pts => both(pts, cx, `data-m="${m}" fill="${tone(c[m] || 0, thr)}" ${st(m)} stroke-linejoin="round"`) + both(pts, cx, `data-m="${m}" fill="url(#lmtSheen)" style="pointer-events:none"`)).join('')).join('');
-    const abs = cx => [96, 112, 128, 144].map((y, i) => { const f = tone(c.Abs || 0, thr), h = i === 3 ? 16 : 14; return [cx - 12, cx + 1.5].map(x => `<rect data-m="Abs" x="${x}" y="${y}" width="10.5" height="${h}" rx="3.5" fill="${f}" ${st('Abs')}/><rect x="${x}" y="${y}" width="10.5" height="${h}" rx="3.5" fill="url(#lmtSheen)" style="pointer-events:none"/>`).join(''); }).join('');
-    const fig = (cx, set, decor, front) => `<ellipse cx="${cx}" cy="25" rx="14" ry="16.5" fill="#1b273b"/>` + both(BODY, cx, 'fill="#1b273b"') + decor.map(p => both(p, cx, 'fill="#223049" stroke="#0d1524" stroke-width="1.2"')).join('') + mus(set, cx) + (front ? abs(cx) : '');
+    let k = 0;
+    const one = (m, pts, cx) => {
+      const n = c[m] || 0, on = n >= ((thr || [1])[0]), col = tone(n, thr), isSel = sel === m, d = smooth(pts);
+      const g = (tr) => `<g transform="${tr}"><path data-m="${m}" d="${d}" fill="${on ? col : '#9cc4f0'}" fill-opacity="${on ? 0.66 : 0.12}" stroke="${isSel ? '#ffffff' : on ? col : '#a9d2ff'}" stroke-opacity="${isSel ? 1 : on ? 0.9 : 0.35}" stroke-width="${isSel ? 2.2 : 1}" stroke-linejoin="round" style="cursor:pointer"/><path d="${d}" fill="url(#glFib)" opacity="${on ? 0.45 : 0.25}" style="pointer-events:none"/><path d="${d}" fill="url(#lmtSheen)" style="pointer-events:none"/></g>`;
+      const body = g(`translate(${cx} 0)`) + g(`translate(${cx} 0) scale(-1 1)`);
+      return on && !still ? `<g class="gl-live" style="animation-delay:-${(k++ * 0.37).toFixed(2)}s">${body}</g>` : body;
+    };
+    const mus = (set, cx) => Object.keys(set).map(m => set[m].map(pts => one(m, pts, cx)).join('')).join('');
+    const abs = cx => { const n = c.Abs || 0, on = n >= ((thr || [1])[0]), f = tone(n, thr), isSel = sel === 'Abs'; const r = [96, 112, 128, 144].map((y, i) => [cx - 12, cx + 1.5].map(x => `<rect data-m="Abs" x="${x}" y="${y}" width="10.5" height="${i === 3 ? 16 : 14}" rx="3.5" fill="${on ? f : '#9cc4f0'}" fill-opacity="${on ? 0.66 : 0.12}" stroke="${isSel ? '#fff' : on ? f : '#a9d2ff'}" stroke-opacity="${isSel ? 1 : on ? 0.9 : 0.35}" stroke-width="${isSel ? 2.2 : 1}" style="cursor:pointer"/><rect x="${x}" y="${y}" width="10.5" height="${i === 3 ? 16 : 14}" rx="3.5" fill="url(#lmtSheen)" style="pointer-events:none"/>`).join('')).join(''); return on && !still ? `<g class="gl-live">${r}</g>` : r; };
+    const bones = (cx, front) => {
+      let o = `<g fill="none" stroke="#cfe8ff" stroke-opacity=".16" stroke-width="1.4" stroke-linecap="round" style="pointer-events:none">`;
+      for (let y = 46; y < 160; y += 7) o += `<rect x="${cx - 2}" y="${y}" width="4" height="4.5" rx="1.5" fill="#cfe8ff" fill-opacity=".10" stroke="none"/>`;
+      if (front) RIBS.forEach(([x1, y1, x2, y2, x3, y3]) => { o += `<path d="M${cx + x1},${y1} Q${cx + x2},${y2} ${cx + x3},${y3}"/><path d="M${cx - x1},${y1} Q${cx - x2},${y2} ${cx - x3},${y3}"/>`; });
+      else o += `<path d="M${cx - 6},56 L${cx - 24},60 L${cx - 18},86 Z M${cx + 6},56 L${cx + 24},60 L${cx + 18},86 Z"/>`;
+      o += `<path d="M${cx - 18},150 Q${cx},146 ${cx + 18},150 Q${cx + 22},166 ${cx + 8},176 L${cx - 8},176 Q${cx - 22},166 ${cx - 18},150 Z"/><path d="M${cx - 12},180 L${cx - 18},244 M${cx + 12},180 L${cx + 18},244 M${cx - 17},252 L${cx - 18},300 M${cx + 17},252 L${cx + 18},300"/></g>`;
+      return o;
+    };
+    const heart = cx => `<g class="${still ? '' : 'gl-heart'}" style="--beat:${beat}s;pointer-events:none"><path d="M${cx + 7},${80} c-3,-3 -9,-3 -9,3 c0,4 5,7 9,10 c4,-3 9,-6 9,-10 c0,-6 -6,-6 -9,-3z" fill="#ff5a7a" fill-opacity=".7" filter="url(#glBlur1)"/><path d="M${cx + 7},${80} c-3,-3 -9,-3 -9,3 c0,4 5,7 9,10 c4,-3 9,-6 9,-10 c0,-6 -6,-6 -9,-3z" fill="#ff8aa0" fill-opacity=".8"/></g>`;
+    const fig = (cx, set, front) => `<g class="${still ? '' : 'gl-breathe'}">`
+      + `<ellipse cx="${cx}" cy="25" rx="14" ry="16.5" fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".45" stroke-width="1.1"/>`
+      + both(BODY, cx, 'fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"')
+      + both(BODY, cx, 'fill="none" stroke="#7cc8ff" stroke-opacity=".18" stroke-width="5" filter="url(#glBlur2)" style="pointer-events:none"')
+      + bones(cx, front) + mus(set, cx) + (front ? abs(cx) : '') + (front ? heart(cx) : '')
+      + (still ? '' : both(BODY, cx, 'fill="url(#glSweep)" style="pointer-events:none"'))
+      + `</g>`;
     const f = 85, b = 255;
-    return `<svg viewBox="0 0 340 336" width="100%" style="display:block;-webkit-tap-highlight-color:transparent" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lmtSheen" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>${fig(f, FRONT, FRONT_DECOR, true)}${fig(b, BACK, BACK_DECOR, false)}`
+    return `<svg class="gl" viewBox="0 0 340 336" width="100%" style="display:block;overflow:visible;-webkit-tap-highlight-color:transparent" xmlns="http://www.w3.org/2000/svg"><defs>`
+      + `<linearGradient id="lmtSheen" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#001" stop-opacity=".16"/></linearGradient>`
+      + `<linearGradient id="glSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".22"/><stop offset=".55" stop-color="#7fb4ff" stop-opacity=".10"/><stop offset="1" stop-color="#6f8cff" stop-opacity=".14"/></linearGradient>`
+      + `<linearGradient id="glSweep" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="336"><stop offset="0" stop-color="#e6f6ff" stop-opacity="0"/><stop offset=".45" stop-color="#e6f6ff" stop-opacity="0"/><stop offset=".5" stop-color="#e6f6ff" stop-opacity=".16"/><stop offset=".55" stop-color="#e6f6ff" stop-opacity="0"/><stop offset="1" stop-color="#e6f6ff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="0 -340;0 340" dur="5.5s" repeatCount="indefinite"/></linearGradient>`
+      + `<pattern id="glFib" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><line x1="0" y1="0" x2="0" y2="3.2" stroke="#ffffff" stroke-opacity=".35" stroke-width=".7"/></pattern>`
+      + `<filter id="glBlur1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter><filter id="glBlur2" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>`
+      + `</defs>${fig(f, FRONT, true)}${fig(b, BACK, false)}`
       + `<g font-family="Urbanist,sans-serif" font-size="11" font-weight="700" fill="#7787a1" text-anchor="middle" letter-spacing=".06em"><text x="${f}" y="332">FRONT</text><text x="${b}" y="332">BACK</text></g></svg>`;
   }
   function muscles(mus) {

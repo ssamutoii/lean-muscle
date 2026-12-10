@@ -41,6 +41,7 @@
 <script src="lmt-chars.js"></script>
 <script src="lmt-stats.js"></script>
 <script src="lmt-move.js"></script>
+<script src="lmt-muscles.js"></script>
 <link href="vendor/urbanist.css" rel="stylesheet">
 <link rel="stylesheet" href="vendor/regular/style.css">
 <link rel="stylesheet" href="vendor/fill/style.css">
@@ -131,7 +132,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <sc-if value="{{ isWorkout }}">
 <div class="lmt-view" style="{{ workoutPad }}">
-  <div style="position:sticky;top:0;z-index:20;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:rgba(10,16,27,0.94);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px">
+  <div style="position:sticky;top:0;z-index:20;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:rgba(10,16,27,0.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px">
     <button onClick="{{ goHome }}" aria-label="Back to home" style="width:48px;height:48px;flex:none;border-radius:50%;border:none;background:#121a29;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ph ph-caret-left"></i></button>
     <div style="flex:1;min-width:0">
       <div style="font-size:19px;font-weight:600">{{ wTitle }}</div>
@@ -205,7 +206,7 @@ input[type=number]{-moz-appearance:textfield}
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <button onClick="{{ cur.painTap }}" style="{{ cur.painStyle }}"><i class="ph ph-first-aid"></i>Joint pain</button>
-      <input type="text" placeholder="Note (optional)" value="{{ cur.note }}" onChange="{{ cur.onNote }}" style="flex:1;min-width:0;height:46px;font-size:15px;padding:0 14px;background:#0b111d;border:1px solid #26354e;border-radius:23px;color:#f2f6fd">
+      <input type="text" placeholder="Note (optional)" value="{{ cur.note }}" onChange="{{ cur.onNote }}" style="flex:1;min-width:0;height:46px;font-size:16px;padding:0 14px;background:#0b111d;border:1px solid #26354e;border-radius:23px;color:#f2f6fd">
     </div>
     <sc-if value="{{ cur.flag }}"><div style="font-size:13px;color:#ffb648">{{ cur.flagText }}</div></sc-if>
   </div>
@@ -371,7 +372,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <sc-if value="{{ isCardio }}">
 <div class="lmt-view" style="padding:0 20px 140px;display:flex;flex-direction:column;gap:16px">
-  <div style="position:sticky;top:0;z-index:20;margin:0 -20px;padding:calc(12px + env(safe-area-inset-top)) 20px 10px;background:rgba(10,16,27,0.94);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px">
+  <div style="position:sticky;top:0;z-index:20;margin:0 -20px;padding:calc(12px + env(safe-area-inset-top)) 20px 10px;background:rgba(10,16,27,0.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px">
     <button onClick="{{ cBack }}" aria-label="Back" style="width:48px;height:48px;flex:none;border-radius:50%;border:none;background:#121a29;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ph ph-caret-left"></i></button>
     <div style="flex:1;font-size:20px;font-weight:700">{{ cTitle }}</div>{{ hrChip }}
   </div>
@@ -393,7 +394,7 @@ input[type=number]{-moz-appearance:textfield}
   <sc-if value="{{ cLive }}">
     <div class="live">
       <div class="gpsb"><i style="{{ gpsDot }}"></i>{{ gpsText }}</div>
-      <div class="big">{{ lvMain }}<small>{{ lvUnit }}</small></div>
+      <div class="big">{{ lvFlash }}{{ lvMain }}<small>{{ lvUnit }}</small></div>
       <div class="row"><div><b>{{ lvTime }}</b><span>Time</span></div><div><b>{{ lvPace }}</b><span>{{ lvPaceL }}</span></div><div><b>{{ lvHr }}</b><span>Heart rate</span></div></div>
       <sc-if value="{{ lvGps }}"><div class="route">{{ lvRoute }}</div></sc-if>
     </div>
@@ -598,6 +599,7 @@ input[type=number]{-moz-appearance:textfield}
   <div onClick="{{ stopProp }}" style="width:100%;max-width:440px;background:#121a29;border-radius:32px 32px 0 0;padding:26px 20px 30px;display:flex;flex-direction:column;gap:14px">
     <div style="font-size:22px;font-weight:600">Finish {{ wTitle }}?</div>
     <div style="font-size:15px;color:#b9c5db;line-height:1.45">{{ confirmText }}</div>
+    <sc-if value="{{ finAskHr }}"><label style="display:flex;align-items:center;gap:12px;font-size:14px;color:#cdd8eb"><i class="ph-fill ph-heart" style="color:#ff5a7a;font-size:18px"></i><span style="flex:1">Average heart rate from your watch (optional)</span><input type="number" inputmode="numeric" value="{{ finHr }}" onChange="{{ onFinHr }}" placeholder="bpm" style="width:88px;height:46px;border-radius:14px;border:1px solid #26354e;background:#0b111d;color:#f2f6fd;font-size:18px;font-weight:600;text-align:center"></label></sc-if>
     <button onClick="{{ submit }}" style="height:58px;border-radius:29px;border:none;background:linear-gradient(90deg,#c6f432,#5fe0c0);color:#0c110a;font-size:17px;font-weight:700;cursor:pointer">Submit workout</button>
     <button onClick="{{ closeConfirm }}" style="height:52px;border-radius:26px;border:1.5px solid #35486c;background:none;font-size:16px;font-weight:600;cursor:pointer">Keep training</button>
   </div>
@@ -648,6 +650,23 @@ input[type=number]{-moz-appearance:textfield}
 </div>
 </sc-if>
 
+<sc-if value="{{ muscleOpen }}">
+<div class="lmt-back" onClick="{{ closeSheet }}" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:62;display:flex;align-items:flex-end;justify-content:center">
+  <div onClick="{{ stopProp }}" class="msheet">
+    <div class="ms-grab"></div>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-shrink:0"><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:700;line-height:1.15">{{ msName }}</div><div style="font-size:14px;color:#b9c5db;line-height:1.45;margin-top:6px">{{ msWhat }}</div></div><button onClick="{{ closeSheet }}" aria-label="Close" style="width:40px;height:40px;flex:none;border-radius:50%;border:none;background:#0b111d;font-size:18px;cursor:pointer"><i class="ph ph-x"></i></button></div>
+    <div class="ms-nums"><div><b>{{ msSets }}</b><span>{{ msSetsL }}</span></div><div><b>{{ msAvg }}</b><span>{{ msAvgL }}</span></div></div>
+    <div style="font-size:13px;font-weight:700;flex-shrink:0"><span style="{{ msLevelStyle }}">{{ msLevel }}</span></div>
+    <div style="font-size:13px;color:#9ba9c0;line-height:1.45;flex-shrink:0">{{ msDid }}</div>
+    <div style="font-size:12px;color:#7cc8ff;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;flex-shrink:0;margin-top:4px">What research shows</div>
+    <sc-for list="{{ msFacts }}" as="f" hint-placeholder-count="2">
+      <div class="ms-fact"><span style="{{ f.tag }}">{{ f.kind }}</span><div style="font-size:15px;line-height:1.5;color:#e2e9f6">{{ f.text }}</div><a href="{{ f.url }}" target="_blank" rel="noopener" style="font-size:12px;color:#7cc8ff">Source: {{ f.src }}</a></div>
+    </sc-for>
+    <sc-if value="{{ msHasPlan }}"><div style="font-size:12px;color:#7cc8ff;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;flex-shrink:0;margin-top:4px">In your plan</div><div class="ms-chips"><sc-for list="{{ msPlan }}" as="e" hint-placeholder-count="2"><button onClick="{{ e.tap }}"><i class="ph ph-info"></i>{{ e.name }}</button></sc-for></div></sc-if>
+    <button class="ghostbtn" onClick="{{ msAdd }}" style="flex-shrink:0"><i class="ph ph-plus"></i>{{ msAddL }}</button>
+  </div>
+</div>
+</sc-if>
 <sc-if value="{{ sheetAdd }}">
 <div class="lmt-back" onClick="{{ closeSheet }}" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:62;display:flex;align-items:flex-end;justify-content:center">
   <div onClick="{{ stopProp }}" style="width:100%;max-width:440px;height:88vh;overflow-y:auto;overscroll-behavior:contain;background:#121a29;border-radius:32px 32px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px">
@@ -670,6 +689,7 @@ input[type=number]{-moz-appearance:textfield}
       <div style="display:flex;gap:10px"><i class="ph ph-check-circle" style="color:#c6f432;font-size:18px;flex:none"></i><span>Your heart rate is used for calories and saved with the session. It stays on your phone and in your account.</span></div>
       <div style="display:flex;gap:10px"><i class="ph ph-info" style="color:#7cc8ff;font-size:18px;flex:none"></i><span>Apple Health and Health Connect only open to apps installed from the App Store or Google Play, so this web app can’t sync with them yet.</span></div>
     </div>
+    <sc-if value="{{ hrIos }}"><button class="bigbtn" onClick="{{ hrCopy }}"><i class="ph ph-copy"></i>Copy app link and get Bluefy</button><div style="font-size:12px;color:#9ba9c0;text-align:center">{{ hrToast }}</div></sc-if>
     <sc-if value="{{ hrCan }}"><button class="bigbtn" onClick="{{ hrConnect }}"><i class="ph-fill ph-heartbeat"></i>{{ hrBtn }}</button></sc-if>
     <sc-if value="{{ hrIsOn }}"><button class="ghostbtn red" onClick="{{ hrOff }}">Disconnect {{ hrName }}</button></sc-if>
     <button class="ghostbtn" onClick="{{ closeSheet }}">Close</button>
@@ -924,7 +944,7 @@ class Component extends DCLogic {
   }
 
   async componentDidMount() {
-    await new Promise(r => { const t = () => window.LMT && window.LMTFig && window.LMTInfo && window.LMTPlan && window.LMTAvatar && window.LMTChars && window.LMTStats && window.LMTMove ? r() : setTimeout(t, 30); t(); });
+    await new Promise(r => { const t = () => window.LMT && window.LMTFig && window.LMTInfo && window.LMTPlan && window.LMTAvatar && window.LMTChars && window.LMTStats && window.LMTMove && window.LMTMuscles ? r() : setTimeout(t, 30); t(); });
     this.defs();
     const parse = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
     let a = null, b = null;
@@ -948,14 +968,14 @@ class Component extends DCLogic {
     this.acct = () => this.setState({ acct: Date.now() });
     window.addEventListener('lmt-account', this.acct);
     this.acct();
-    this.vis = () => { if (document.visibilityState === 'visible' && this.state.draft && this.state.draft.startedAt) { this.wl = null; this.wake(true); } };
+    this.vis = () => { if (document.visibilityState === 'visible' && this.state.draft && this.state.draft.startedAt) this.wake(true); };
     document.addEventListener('visibilitychange', this.vis);
     if (draft.startedAt) this.wake(true);
   }
   componentWillUnmount() { window.removeEventListener('lmt-move', this.mvL); window.removeEventListener('lmt-account', this.acct); clearInterval(this.iv); document.removeEventListener('visibilitychange', this.vis); }
   componentDidUpdate() { if (this.state.data) this.theme(this.state.data); if (this.state.avKick !== this._kick) { this._kick = this.state.avKick; requestAnimationFrame(() => document.querySelectorAll('[data-av-stage]').forEach(el => window.LMTAvatar.react(el))); } const s = this.heroEl && this.heroEl.querySelector('svg'); if (s && s.pauseAnimations) { if (this.state.paused && !s.animationsPaused()) s.pauseAnimations(); else if (!this.state.paused && s.animationsPaused()) s.unpauseAnimations(); } }
-  async wake(on) { try { if (on) { if (!this.wl && navigator.wakeLock) this.wl = await navigator.wakeLock.request('screen'); } else if (this.wl) { await this.wl.release(); this.wl = null; } } catch (e) { this.wl = null; } }
-  beep() { try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.2, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.6); o.start(); o.stop(c.currentTime + 0.6); } catch (e) {} }
+  wake(on) { const M = window.LMTMove; if (on && !this._awake) { this._awake = true; M.awakeOn(); } else if (!on && this._awake) { this._awake = false; M.awakeOff(); } }
+  beep() { window.LMTMove.beep(); }
 
   async save() {
     const savedAt = Date.now(), s = JSON.stringify({ data: this.state.data, draft: this.state.draft, savedAt, v3: true });
@@ -988,10 +1008,10 @@ class Component extends DCLogic {
     const D = this.clone(this.state.data), dr = this.state.draft, now = new Date();
     const logs = this.slotsOf(dr).map(slot => { const x = dr.ex[slot.id]; return { slot: slot.id, exId: x.exId, lo: x.lo, hi: x.hi, planned: x.sets.length, sets: x.sets.filter(s => s.done && +s.r > 0).map(s => ({ w: +s.w || 0, r: +s.r })), rating: x.rating, pain: x.pain, note: x.note, extra: !!slot.extra }; }).filter(l => !l.extra || l.sets.length);
     const durMin = dr.startedAt ? Math.max(1, Math.round((now - dr.startedAt) / 60000)) : null;
-    const hr = dr.startedAt ? window.LMTMove.HR.between(dr.startedAt, now.getTime()) : null;
+    let hr = dr.startedAt ? window.LMTMove.HR.between(dr.startedAt, now.getTime()) : null; const fh = parseInt(this.state.finHr, 10); if (!hr && fh > 40 && fh < 230) hr = { avg: fh, max: fh, n: 0, manual: true };
     const { adj, prs } = this.applySession(D, dr.idx, logs, dr.recovery, now, durMin, false, { hr });
     const entry = D.history[D.history.length - 1];
-    this.setState({ data: D, draft: this.mkDraft(D, D.nextIdx), confirm: false, timer: null, view: 'summary', previewIdx: null, summary: { name: entry.session, when: this.melFmt(now, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }), adj, prs, vol: this.vol(entry), sets: logs.reduce((a, l) => a + l.sets.length, 0), dur: durMin, hr, kcal: window.LMTStats.liftKcal(entry, this.weightOf(D), D.profile, D.sex || 'male') }, ai: { loading: true } }, () => { this.save(); this.wake(false); window.scrollTo(0, 0); this.analyse(entry, adj); });
+    this.setState({ data: D, draft: this.mkDraft(D, D.nextIdx), confirm: false, finHr: '', timer: null, view: 'summary', previewIdx: null, summary: { name: entry.session, when: this.melFmt(now, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }), adj, prs, vol: this.vol(entry), sets: logs.reduce((a, l) => a + l.sets.length, 0), dur: durMin, hr, kcal: window.LMTStats.liftKcal(entry, this.weightOf(D), D.profile, D.sex || 'male') }, ai: { loading: true } }, () => { this.save(); this.wake(false); window.scrollTo(0, 0); this.analyse(entry, adj); });
   }
   async analyse(e, adj) {
     try {
@@ -1003,7 +1023,7 @@ class Component extends DCLogic {
     } catch (x) { this.setState({ ai: { err: true } }); }
   }
   vol(h) { return Math.round(h.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + s.w * s.r, 0), 0)); }
-  dl(name, text, type) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} }
+  dl(name, text, type) { return window.LMTMove.saveFile(name, text, type); }
   exportCsv() {
     const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const rows = [['date_melbourne', 'session', 'duration_min', 'recovery', 'exercise', 'set', 'weight_kg', 'reps', 'rating', 'joint_pain', 'note'].join(',')];
@@ -1012,7 +1032,7 @@ class Component extends DCLogic {
     try { navigator.clipboard.writeText(csv); } catch (e) {}
     this.setState({ toast: `Exported ${rows.length - 1} sets (also copied to clipboard).` });
   }
-  backup() { this.dl(`lean-muscle-backup-${this.melIso(new Date()).slice(0, 10)}.json`, JSON.stringify({ data: this.state.data, draft: this.state.draft, savedAt: Date.now(), v3: true }), 'application/json'); this.setState({ toast: 'Backup downloaded.' }); }
+  backup() { this.dl(`lean-muscle-backup-${this.melIso(new Date()).slice(0, 10)}.json`, JSON.stringify({ data: this.state.data, draft: this.state.draft, savedAt: Date.now(), v3: true }), 'application/json'); this.setState({ toast: window.LMTMove.IOS ? 'Backup ready: choose Save to Files or send it somewhere safe.' : 'Backup downloaded.' }); }
   restore(ev) { const f = ev.target.files && ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (!o.data || !o.data.history) throw 0; let D = o.data; if (D.ver !== 3) D = this.rebuild(D.history, D); if (!D.sex && this.state.data.sex) D.sex = this.state.data.sex; this.setState({ data: D, draft: this.mkDraft(D, D.nextIdx), toast: `Restored ${D.history.length} sessions.` }, () => this.save()); } catch (e) { this.setState({ toast: 'That file isn’t a valid backup.' }); } }; r.readAsText(f); }
   logBody() { const kg = parseFloat(this.state.bodyInput); if (!(kg > 20 && kg < 300)) return; this.setData(D => { D.body.push({ ts: new Date().toISOString(), kg }); }, { bodyInput: '' }); }
 
@@ -1041,6 +1061,13 @@ class Component extends DCLogic {
   }
 
 
+  // Rolling digits: each digit slides to its new value, so counters move smoothly instead of flickering.
+  roll(str, cls) {
+    const ch = String(str).split(''), n = ch.length;
+    return React.createElement('span', { className: 'odo' + (cls ? ' ' + cls : ''), 'aria-label': String(str) }, ch.map((c, i) => /\d/.test(c)
+      ? React.createElement('span', { key: 'd' + (n - i), className: 'odo-d', 'aria-hidden': 'true' }, React.createElement('span', { className: 'odo-s', style: { transform: `translateY(-${+c * 10}%)` } }, '0123456789'.split('').map(d => React.createElement('span', { key: d }, d))))
+      : React.createElement('span', { key: 'c' + (n - i), className: 'odo-c', 'aria-hidden': 'true' }, c)));
+  }
   // ---------- heart rate, cardio and progress ----------
   hrChip() {
     const H = window.LMTMove.HR, st = H.status(), on = st.state === 'on' && st.bpm, lost = st.state === 'lost' || (st.state === 'on' && !st.bpm);
@@ -1088,9 +1115,9 @@ class Component extends DCLogic {
       const g = !gps ? ['#4db8ff', 'Timer running'] : st.paused ? ['#9ba9c0', 'Paused'] : st.err === 'denied' ? ['#ff5a3c', 'Location is blocked. Allow location for this site in your browser settings.'] : st.err === 'none' ? ['#ff5a3c', 'This browser has no GPS access.'] : !st.fix ? ['#ffb648', 'Finding GPS…'] : st.acc > 20 ? ['#ffb648', `Weak GPS (±${st.acc} m)`] : ['#5ee08a', `GPS good (±${st.acc} m)`];
       Object.assign(o, {
         gpsDot: { background: g[0] }, gpsText: g[1],
-        lvMain: gps ? (st.dist / 1000).toFixed(2) : this.dur(st.sec * 1000), lvUnit: gps ? 'km' : '',
-        lvTime: this.dur(st.sec * 1000), lvPace: !gps ? (st.sec ? `${Math.round(st.sec / 60)}` : '0') : type === 'cycle' ? kmh.toFixed(1) : M.pace(st.curPace || st.avgPace), lvPaceL: !gps ? 'Minutes' : type === 'cycle' ? 'km/h' : st.curPace ? 'Pace /km' : 'Avg /km',
-        lvHr: hr ? String(hr) : '–', lvGps: gps,
+        lvMain: this.roll(gps ? (st.dist / 1000).toFixed(2) : this.dur(st.sec * 1000)), lvUnit: gps ? 'km' : '', lvFlash: React.createElement('span', { key: 'f' + st.splits.length, className: st.splits.length ? 'km-flash' : '' }),
+        lvTime: this.roll(this.dur(st.sec * 1000)), lvPace: this.roll(!gps ? (st.sec ? `${Math.round(st.sec / 60)}` : '0') : type === 'cycle' ? kmh.toFixed(1) : M.pace(st.curPace || st.avgPace)), lvPaceL: !gps ? 'Minutes' : type === 'cycle' ? 'km/h' : st.curPace ? 'Pace /km' : 'Avg /km',
+        lvHr: this.roll(hr ? String(hr) : '–'), lvGps: gps,
         lvRoute: st.pts.length > 1 ? React.createElement('div', { style: { width: '100%' }, dangerouslySetInnerHTML: { __html: M.routeSvg(st.pts, 360, 200) } }) : 'Your route draws here as you move',
         lvHasSplits: st.splits.length > 0, lvSplits: st.splits.map((x, i) => ({ k: `${i + 1} km`, t: M.pace(x), bar: { width: `${Math.max(20, fast / x * 100)}%` } })),
         lvTip: gps ? 'Keep this screen open while you move. A web app can’t use GPS with the phone locked, so a locked stretch is joined with a straight line.' : 'Keep this screen open so the timer and heart rate keep recording.',
@@ -1109,6 +1136,25 @@ class Component extends DCLogic {
       });
     }
     return o;
+  }
+
+  muscleSheet(D, B) {
+    const S = this.state, St = window.LMTStats, F = window.LMTFig, MM = window.LMTMuscles, m = S.selM, info = S.sheet === 'muscle' && m ? MM.M[m] : null;
+    if (!info) return { muscleOpen: false };
+    const from = S.msFrom, to = S.msTo, sets = from ? (St.setsByMuscle(D.history, this.EX, F.muscles, from, to)[m] || 0) : 0, row = B.rows.find(r => r.m === m) || { a: 0, level: 'low' };
+    const names = []; if (from) D.history.forEach(h => { const d = h.melIso.slice(0, 10); if (d < from || d > to) return; h.exercises.forEach(e => { const ex = this.EX[e.id]; if (ex && e.sets.length && St.weights(ex.mus, F.muscles)[m] && !names.includes(e.name.split(' (')[0])) names.push(e.name.split(' (')[0]); }); });
+    const plan = []; this.tpl(D).forEach(i => this.SESS[i].slots.forEach(sl => { const e = this.exFor(D, sl); if (St.primary(e.mus, F.muscles).includes(m) && !plan.some(p => p.id === e.id)) plan.push(e); }));
+    const lv = { low: ['Under 4 sets a week', '#ffb648'], build: ['Building: 4–9 sets a week', '#7cc8ff'], ideal: ['In the 10–20 growth range', '#c6f432'], high: ['Over 20 sets a week', '#ff5a7a'] }[row.level];
+    const col = { 'Growth study': '#c6f432', 'Research review': '#5fe0c0', 'Muscle-activity study': '#7cc8ff', 'Large health study': '#ffb648' };
+    return {
+      muscleOpen: true, msName: m, msWhat: info.what,
+      msSets: St.fmtN(sets), msSetsL: `sets ${S.msLabel || 'this week'}`, msAvg: St.fmtN(row.a), msAvgL: 'a week, last 4 weeks',
+      msLevel: B.enough ? lv[0] : 'Balance shows after about two weeks', msLevelStyle: { color: B.enough ? lv[1] : '#9ba9c0' },
+      msDid: names.length ? names.join(' · ') : 'Nothing logged for this muscle in that time.',
+      msFacts: info.facts.map(f => ({ kind: f.kind, text: f.text, src: MM.S[f.src][0], url: MM.S[f.src][1], tag: { alignSelf: 'flex-start', padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#0b111a', background: col[f.kind] || '#7cc8ff' } })),
+      msHasPlan: plan.length > 0, msPlan: plan.slice(0, 5).map(e => ({ name: e.name.split(' (')[0], tap: () => this.setState({ sheet: 'info', infoId: e.id }) })),
+      msAdd: () => this.setState({ sheet: 'add', addM: m, addQ: '' }), msAddL: `Add a ${m.toLowerCase()} exercise to today`
+    };
   }
 
   progressVals(D, view) {
@@ -1144,8 +1190,8 @@ class Component extends DCLogic {
       const from = isDay ? dsel : per.from, to = isDay ? dsel : per.to, sets = St.setsByMuscle(D.history, this.EX, F.muscles, from, to), thr = isDay ? [1, 3, 6] : [1, 5, 10];
       const trained = new Set(D.history.map(h => h.melIso.slice(0, 10)));
       const fd = d => this.melFmt(new Date(d + 'T12:00:00Z'), { weekday: 'long', day: 'numeric', month: 'short' });
-      let note = 'Tap a muscle to see its sets and the exercises that worked it.';
-      if (S.selM) {
+      let note = 'Tap any muscle to see what it does, your sets and what research shows.';
+      if (false) {
         const names = []; D.history.forEach(h => { const d = h.melIso.slice(0, 10); if (d < from || d > to) return; h.exercises.forEach(e => { const ex = this.EX[e.id]; if (ex && e.sets.length && St.weights(ex.mus, F.muscles)[S.selM] && !names.includes(e.name.split(' (')[0])) names.push(e.name.split(' (')[0]); }); });
         note = `${S.selM}: ${St.fmtN(sets[S.selM] || 0)} sets ${isDay ? 'on ' + fd(dsel) : per.label.toLowerCase().startsWith('this') || per.label.toLowerCase().startsWith('last') ? per.label.toLowerCase() : per.label}${names.length ? '. ' + names.join(', ') + '.' : '.'}`;
       }
@@ -1158,8 +1204,9 @@ class Component extends DCLogic {
         mapModes: [['day', 'Day'], ['week', 'Week']].map(([k, label]) => ({ label, on: String(S.mapMode === k), tap: () => this.setState({ mapMode: k, selM: null }) })),
         mapLabel: per.label, mapPrev: () => this.setState({ mapOff: S.mapOff - 1, mapDay: null }), mapNext: () => S.mapOff < 0 && this.setState({ mapOff: S.mapOff + 1, mapDay: null }), mapNextOff: S.mapOff >= 0,
         mapIsDay: isDay, mapDays: per.days.map((d, i) => ({ dow: 'MTWTFSS'[i], n: +d.slice(8), cls: [trained.has(d) ? 'has' : '', d === dsel ? 'on' : ''].join(' '), tap: () => this.setState({ mapDay: d }) })),
-        muscleMap: React.createElement('div', { dangerouslySetInnerHTML: { __html: F.bodyMap(sets, { thr, sel: S.selM }) } }),
-        mapTap: ev => { const m = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-m'); this.setState({ selM: m && m !== S.selM ? m : null }); },
+        muscleMap: React.createElement('div', { dangerouslySetInnerHTML: { __html: F.bodyMap(sets, { thr, sel: S.sheet === 'muscle' ? S.selM : '', bpm: window.LMTMove.HR.status().bpm, still: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) }) } }),
+        mapTap: ev => { const m = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-m'); if (m) { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} this.setState({ selM: m, sheet: 'muscle', msFrom: from, msTo: to, msLabel: isDay ? 'on ' + fd(dsel) : per.label.toLowerCase().startsWith('this') || per.label.toLowerCase().startsWith('last') ? per.label.toLowerCase() : per.label }); } },
+        ...this.muscleSheet(D, B),
         mapKey: (isDay ? ['0', '1–2', '3–5', '6+'] : ['0', '1–4', '5–9', '10+']).map((label, i) => ({ label, dot: { background: F.TONES[i], borderRadius: '50%' } })), mapNote: note,
         balSub: B.sessions ? `avg of last ${Math.max(1, Math.round(Math.min(4, B.weeks)))} wk` : '',
         balIntro: B.enough ? 'Hard sets per week for each muscle. Studies found more weekly sets meant more growth, with most of the benefit by 10–20; past that, extra sets add little and cost recovery.' : 'After about two weeks and 3 sessions, this shows which muscles get too little or too much work and evens it out.',
@@ -1200,9 +1247,9 @@ class Component extends DCLogic {
       addList: shown.map(e => ({ name: e.name, mus: e.mus, eq: e.eq, pic: S.sheet === 'add' ? this.dia(e.dg) : null, tap: () => this.addEx(e.id) })),
       addNone: S.sheet === 'add' && !list.length,
       hrChip: this.hrChip(), sheetHr: S.sheet === 'hr',
-      hrHelp: !H.supported() ? 'This browser can’t connect to Bluetooth sensors. Open the app in Chrome on an Android phone or a computer to pair one. iPhone browsers don’t support it.' : hs.state === 'on' ? `Connected to ${hs.name}${hs.bpm ? `, reading ${hs.bpm} bpm` : ''}. Heart rate is saved with every workout and cardio session while it’s connected.` : hs.state === 'lost' ? `Lost the connection to ${hs.name}. It keeps trying to reconnect; move the phone closer or tap Reconnect.` : 'Pair a Bluetooth heart-rate sensor to see live heart rate during workouts and runs.',
+      hrHelp: !H.supported() ? (M.IOS ? 'Safari and other iPhone browsers can’t connect to Bluetooth sensors. To pair a strap on iPhone, open this app in Bluefy, a free browser on the App Store that supports Bluetooth, and sign in: your log syncs across. Or type your watch’s average heart rate when you finish a workout.' : 'This browser can’t connect to Bluetooth sensors. Open the app in Chrome to pair one, or type your watch’s average heart rate when you finish.') : hs.state === 'on' ? `Connected to ${hs.name}${hs.bpm ? `, reading ${hs.bpm} bpm` : ''}. Heart rate is saved with every workout and cardio session while it’s connected.` : hs.state === 'lost' ? `Lost the connection to ${hs.name}. It keeps trying to reconnect; move the phone closer or tap Reconnect.` : 'Pair a Bluetooth heart-rate sensor to see live heart rate during workouts and runs.',
       hrCan: H.supported() && hs.state !== 'on', hrBtn: hs.state === 'lost' ? 'Reconnect' : 'Pair a sensor', hrConnect: () => H.connect().then(ok => ok && this.setState({ sheet: null })),
-      hrIsOn: hs.state === 'on' || hs.state === 'lost', hrOff: () => { H.disconnect(); this.setState({ sheet: null }); }, hrName: hs.name
+      hrIsOn: hs.state === 'on' || hs.state === 'lost', hrIos: !H.supported() && M.IOS, hrCopy: () => { const u = 'https://ssamutoii.github.io/lean-muscle/'; try { navigator.clipboard.writeText(u); } catch (e) {} this.setState({ toast: 'Link copied. Paste it into Bluefy.' }); window.open('https://apps.apple.com/app/id1492822055', '_blank'); }, hrToast: S.toast || '', hrOff: () => { H.disconnect(); this.setState({ sheet: null }); }, hrName: hs.name
     });
   }
 
@@ -1382,7 +1429,7 @@ class Component extends DCLogic {
       nextLabel: isLast ? 'Finish workout' : `Next · ${this.EX[dr.ex[slots[ci + 1].id].exId].name.split(' (')[0]}`,
       askFinish: () => this.setState({ confirm: true }), confirmOpen: S.confirm, closeConfirm: () => this.setState({ confirm: false }), stopProp: e => e.stopPropagation(),
       confirmText: `${done} of ${tot} sets ticked · ${started ? this.dur(now - dr.startedAt) : 'timer not started'}. Unticked sets won’t be logged. Everything else is already saved.`,
-      submit: () => this.submit(),
+      submit: () => this.submit(), finAskHr: !(started && window.LMTMove.HR.between(dr.startedAt, now)), finHr: S.finHr || '', onFinHr: ev => this.setState({ finHr: ev.target.value }),
       sheetSession: S.sheet === 'session', sheetSwap: !!swSlot, sheetDel: !!delH, closeSheet: () => this.setState({ sheet: null }),
       sessStatus: started ? `${sess.name} · running ${this.dur(now - dr.startedAt)} · ${done}/${tot} sets ticked` : `${sess.name} · not started yet`,
       resumeLabel: started ? 'Resume session' : 'Start session', resumeTap: () => started ? this.setState({ sheet: null }) : this.startSession(),
@@ -1390,7 +1437,7 @@ class Component extends DCLogic {
       sessOpts: T.map(i => [this.SESS[i], i]).map(([s, i]) => ({ label: i === dr.idx ? `${s.name} · current` : i === D.nextIdx ? `${s.name} · next in rotation` : s.name, tap: () => i !== dr.idx && this.switchSession(i), style: Object.assign(pill(i === dr.idx), { width: '100%', justifyContent: 'space-between', flexShrink: 0 }) })),
       swapSub: swSlot ? `Same muscles: ${this.EX[swCur].mus}. Use one if the machine is taken or the exercise doesn’t feel right today.` : '', swapOpts,
       delText: delH ? (S.delKind === 'cardio' ? `${(window.LMTStats.CARDIO[delH.type] || {}).name || 'Cardio'} · ${dateLbl(delH)}. This can’t be undone.` : `${delH.session} · ${dateLbl(delH)}. Your targets are recalculated from the sessions that remain.`) : '', confirmDel: () => delH && (S.delKind === 'cardio' ? this.setData(DD => { DD.cardio = (DD.cardio || []).filter(c => c.id !== delH.id); }, { sheet: null, openHist: null, toast: 'Cardio deleted.' }) : this.deleteSession(delH.id)),
-      sumTitle: sm.name, sumWhen: sm.when + ' · Melbourne', sumStats: [{ label: 'Duration', val: sm.dur ? `${sm.dur} min` : '—' }, { label: 'Volume', val: `${sm.vol.toLocaleString()} kg` }, { label: 'Sets', val: sm.sets }].concat(sm.hr ? [{ label: 'Avg heart rate', val: `${sm.hr.avg}` }, { label: 'Max heart rate', val: `${sm.hr.max}` }] : [], sm.kcal ? [{ label: sm.kcal.how === 'hr' ? 'Calories (HR)' : 'Calories (est.)', val: `${sm.kcal.kcal}` }] : []),
+      sumTitle: sm.name, sumWhen: sm.when + ' · Melbourne', sumStats: [{ label: 'Duration', val: sm.dur ? `${sm.dur} min` : '—' }, { label: 'Volume', val: `${sm.vol.toLocaleString()} kg` }, { label: 'Sets', val: sm.sets }].concat(sm.hr ? [{ label: 'Avg heart rate', val: `${sm.hr.avg}` }].concat(sm.hr.manual ? [] : [{ label: 'Max heart rate', val: `${sm.hr.max}` }]) : [], sm.kcal ? [{ label: sm.kcal.how === 'hr' ? 'Calories (HR)' : 'Calories (est.)', val: `${sm.kcal.kcal}` }] : []),
       hasPrs: !!(sm.prs && sm.prs.length), prList: (sm.prs || []).map(text => ({ text })),
       sumAdj: sm.adj.map(text => ({ text })), aiLoading: !!ai.loading, aiErr: !!ai.err, aiLines: (ai.lines || []).map(text => ({ text })), nextName: this.SESS[D.nextIdx].name,
       hasHistory: H.length > 0, noHistory: !H.length,
@@ -1404,7 +1451,7 @@ class Component extends DCLogic {
       noActivity: !H.length && !(D.cardio || []).length,
       histList: H.map(h => ({ ts: h.ts, h })).concat((D.cardio || []).map(c => ({ ts: c.ts, c }))).sort((a, b) => a.ts < b.ts ? 1 : -1).map(({ h, c }) => {
         if (c) { const L = this.cardioLine(c), id = c.id; return { name: L.T.name, icon: `ph-fill ph-${L.T.icon}`, when: dateLbl(c) + (c.manual ? ' · logged' : ''), vol: L.km || (c.kcal ? `${c.kcal} kcal` : ''), dur: `${Math.max(1, Math.round(c.sec / 60))} min`, open: S.openHist === id, tap: () => this.setState({ openHist: S.openHist === id ? null : id }), delTap: () => this.setState({ sheet: 'del', delId: id, delKind: 'cardio' }), dot: { width: 38, height: 38, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: '#13324f', color: '#4db8ff' }, hasRoute: (c.route || []).length > 1, route: React.createElement('div', { dangerouslySetInnerHTML: { __html: window.LMTMove.routeSvg(c.route, 360, 180) } }), exportTap: () => this.exportTcx(c), details: [L.pace ? { name: c.type === 'cycle' ? 'Average speed' : 'Average pace', sets: L.pace } : null, (c.splits || []).length ? { name: 'Splits', sets: c.splits.map((x, k) => `${k + 1} km ${window.LMTMove.pace(x)}`).join(' · ') } : null, c.hr ? { name: 'Heart rate', sets: c.hr.n ? `avg ${c.hr.avg} · max ${c.hr.max} bpm` : `avg ${c.hr.avg} bpm` } : null, c.kcal ? { name: 'Calories', sets: `${c.kcal} kcal ${c.kcalHow === 'hr' ? 'from heart rate' : 'estimated'}` } : null, c.gap ? { name: 'GPS', sets: 'Part of the route was recorded with the screen off and joined with a straight line.' } : null].filter(Boolean) }; }
-        return { name: h.session, icon: 'ph-fill ph-barbell', when: dateLbl(h) + (h.noTime ? ' · baseline' : ''), vol: `${this.vol(h).toLocaleString()} kg`, dur: h.durationMin ? `${h.durationMin} min` : '', open: S.openHist === h.id, tap: () => this.setState({ openHist: S.openHist === h.id ? null : h.id }), delTap: () => this.setState({ sheet: 'del', delId: h.id, delKind: 'lift' }), dot: { width: 38, height: 38, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: '#16273e', color: h.recovery ? this.RC[h.recovery] : this.LIME }, hasRoute: false, route: null, exportTap: () => {}, details: (h.hr ? [{ name: 'Heart rate', sets: `avg ${h.hr.avg} · max ${h.hr.max} bpm` }] : []).concat(h.exercises.map(e => ({ name: e.name + (e.extra ? ' · added' : ''), sets: (e.sets.map(s => `${this.fw(s.w)}×${s.r}`).join(' · ') || 'skipped') + ` · ${lab[e.rating][0]}${e.pain ? ' · joint pain' : ''}${e.note ? ' · ' + e.note : ''}` }))) };
+        return { name: h.session, icon: 'ph-fill ph-barbell', when: dateLbl(h) + (h.noTime ? ' · baseline' : ''), vol: `${this.vol(h).toLocaleString()} kg`, dur: h.durationMin ? `${h.durationMin} min` : '', open: S.openHist === h.id, tap: () => this.setState({ openHist: S.openHist === h.id ? null : h.id }), delTap: () => this.setState({ sheet: 'del', delId: h.id, delKind: 'lift' }), dot: { width: 38, height: 38, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: '#16273e', color: h.recovery ? this.RC[h.recovery] : this.LIME }, hasRoute: false, route: null, exportTap: () => {}, details: (h.hr ? [{ name: 'Heart rate', sets: h.hr.manual ? `avg ${h.hr.avg} bpm (from your watch)` : `avg ${h.hr.avg} · max ${h.hr.max} bpm` }] : []).concat(h.exercises.map(e => ({ name: e.name + (e.extra ? ' · added' : ''), sets: (e.sets.map(s => `${this.fw(s.w)}×${s.r}`).join(' · ') || 'skipped') + ` · ${lab[e.rating][0]}${e.pain ? ' · joint pain' : ''}${e.note ? ' · ' + e.note : ''}` }))) };
       }),
       exportCsv: () => this.exportCsv(), toast: S.toast,
       blocks: this.BLOCKS.map((b, i) => ({ title: `Block ${i + 1} · ${b.name}`, desc: b.desc, status: i === D.block ? `Now · ${D.blockCount}/${this.blockLen(D)}` : 'Rotates in automatically', style: { borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, background: i === D.block ? 'rgba(198,244,50,0.07)' : '#121a29', border: `1.5px solid ${i === D.block ? this.LIME : 'transparent'}` }, bar: { height: '100%', background: this.LIME, width: i === D.block ? `${D.blockCount / this.blockLen(D) * 100}%` : '0%' } })),
