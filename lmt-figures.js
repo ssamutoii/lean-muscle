@@ -622,6 +622,7 @@
       else if (it.fill === C0.hot) Object.assign(o, { fill: `url(#${uid}gH)` });
       else if (GM[it.fill]) o.fill = `url(#${uid}${GM[it.fill]})`;
       if (o.stroke === C0.bellEdge) o.stroke = '#e9e4ff';
+      if (o.stroke === C0.steel) o.stroke = '#d6dbea';
       if (o.stroke === C0.cable || o.fill === C0.cable) { if (o.stroke === C0.cable) o.stroke = '#f5a8ec'; if (o.fill === C0.cable) o.fill = '#f5a8ec'; }
       if (o.stroke === C0.line) o.stroke = '#eaf4ff';
       return o;
