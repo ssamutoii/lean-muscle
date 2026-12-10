@@ -600,8 +600,9 @@
 
   function frame(key, sex, t, g) { const S = Scene(sex); (EX[key] || EX.hammer)(S, t, g); return S.items; }
 
-  function render(key, sex, hero, look) {
-    const ck = key + '|' + sex + '|' + (hero ? 1 : 0) + '|' + (look ? JSON.stringify(look) : '');
+  function render(key, sex, hero, look, opt) {
+    opt = opt || {}; const glass = !!opt.glass; if (glass) look = null;
+    const ck = key + '|' + sex + '|' + (hero ? 1 : 0) + '|' + (look ? JSON.stringify(look) : '') + (glass ? '|g' + (opt.bg || '') : '');
     if (cache[ck]) return cache[ck];
     wear(look);
     const tone = {}, gdefs = [], uid = 'f' + (Math.abs([...ck].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 1e6).toString(36);
@@ -611,6 +612,27 @@
       [C.skin, C.hairF, C.topF, C.legF, C.shoe, C.far, C.farCloth].forEach((c, i) => { if (tone[c]) return; const id = uid + 'g' + i; tone[c] = `url(#${id})`;
         gdefs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${lt(c, .22)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${lt(c, -.3)}"/></linearGradient>`); });
     }
+    // Glass style: see-through mannequin with rim light, frosted metal, worked muscles in the lime gradient.
+    const NEAR = [C0.skin, C0.hairM, C0.hairF, C0.teeM, C0.shortM, C0.topF, C0.legF, C0.shoe], FAR = [C0.far, C0.farCloth, C0.farShoe];
+    const GM = { [C0.steel]: 'gS', [C0.steelD]: 'gSd', [C0.pad]: 'gP', [C0.padD]: 'gPd', [C0.bell]: 'gP' };
+    const glassy = it => {
+      const o = Object.assign({}, it);
+      if (NEAR.includes(it.fill)) Object.assign(o, { fill: `url(#${uid}gB)`, stroke: '#eaf4ff', 'stroke-opacity': .5, 'stroke-width': 1 });
+      else if (FAR.includes(it.fill)) Object.assign(o, { fill: `url(#${uid}gF)`, stroke: '#cfe0ff', 'stroke-opacity': .35, 'stroke-width': 1 });
+      else if (it.fill === C0.hot) Object.assign(o, { fill: `url(#${uid}gH)` });
+      else if (GM[it.fill]) o.fill = `url(#${uid}${GM[it.fill]})`;
+      if (o.stroke === C0.bellEdge) o.stroke = '#e9e4ff';
+      if (o.stroke === C0.cable || o.fill === C0.cable) { if (o.stroke === C0.cable) o.stroke = '#f5a8ec'; if (o.fill === C0.cable) o.fill = '#f5a8ec'; }
+      if (o.stroke === C0.line) o.stroke = '#eaf4ff';
+      return o;
+    };
+    if (glass) gdefs.push(`<linearGradient id="${uid}gB" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".62"/><stop offset=".5" stop-color="#c9dcff" stop-opacity=".30"/><stop offset="1" stop-color="#9aa8ff" stop-opacity=".22"/></linearGradient>`
+      + `<linearGradient id="${uid}gF" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".26"/><stop offset="1" stop-color="#9aa8ff" stop-opacity=".1"/></linearGradient>`
+      + `<linearGradient id="${uid}gH" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset="1" stop-color="#84cc16"/></linearGradient>`
+      + `<linearGradient id="${uid}gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fb"/><stop offset="1" stop-color="#a2a9c2"/></linearGradient>`
+      + `<linearGradient id="${uid}gSd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cfe0"/><stop offset="1" stop-color="#7a829e"/></linearGradient>`
+      + `<linearGradient id="${uid}gP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4363"/><stop offset="1" stop-color="#25203a"/></linearGradient>`
+      + `<linearGradient id="${uid}gPd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3452"/><stop offset="1" stop-color="#1e1a2e"/></linearGradient>`);
     let frames;
     try { frames = VALS.map((v, i) => frame(key, sex, v, i <= NL ? v : v * .6)); } finally { wear(null); }
     const base = frames[0];
@@ -621,9 +643,10 @@
         const vals = frames.map(fr => k === 'opacity' && fr[i].opacity != null ? Math.round(fr[i].opacity * 100) / 100 : fr[i][k]);
         if (vals.some(v => v !== vals[0])) anim += `<animate attributeName="${k}" values="${vals.join(';')}" ${D}/>`;
       });
-      return `<path d="${it.d}" ${attrs(tone[it.fill] ? Object.assign({}, it, { fill: tone[it.fill] }) : it)}>${anim}</path>`;
+      if (glass && (it.fill === C0.teeM || it.fill === C0.shortM)) return '';
+      return `<path d="${it.d}" ${attrs(glass ? glassy(it) : tone[it.fill] ? Object.assign({}, it, { fill: tone[it.fill] }) : it)}>${anim}</path>`;
     }).join('');
-    const id = uid + 'bg', bg = look && look.bg || ['#1c365d', '#111e33', '#0b111a'];
+    const id = uid + 'bg', bg = glass ? (opt.bg || ['rgba(255,255,255,.18)', 'rgba(255,255,255,.08)', 'rgba(255,255,255,.04)']) : look && look.bg || ['#1c365d', '#111e33', '#0b111a'];
     const DD = 'dur="4s" calcMode="discrete" repeatCount="indefinite"';
     const pill = (txt, fill, col, show) => `<g opacity="${show ? 1 : 0}"${''}><rect x="12" y="12" width="${txt.length * 7.4 + 26}" height="24" rx="12" fill="${fill}"/><text x="25" y="28.5" fill="${col}">${txt}</text>`;
     const label = hero ? `<g font-family="Urbanist,sans-serif" font-size="12" font-weight="800" letter-spacing="1">`
@@ -647,6 +670,9 @@
     return d + 'Z';
   }
   const BODY = [[1,40],[-7,41],[-9,50],[-20,53],[-33,56],[-45,61],[-52,72],[-54,90],[-56,116],[-61,140],[-64,168],[-66,186],[-61,195],[-56,186],[-55,170],[-50,142],[-46,122],[-41,100],[-36,88],[-33,108],[-29,138],[-34,162],[-37,194],[-33,228],[-30,248],[-32,270],[-24,302],[-25,312],[-9,313],[-11,300],[-12,272],[-10,248],[-6,214],[-2,190],[1,188]];
+  // Athletic outline drawn in final coordinates, modelled on Kei: about 7.5 heads tall, broad delts, V-taper,
+  // quad sweep and calf curve. Dafi's build is derived from it (narrower shoulders, small waist, wider hips).
+  const OUTLINE = [[1,47],[-8,48],[-9,54],[-18,56],[-30,58],[-42,59],[-51,63],[-56,71],[-57,80],[-56,90],[-56.5,100],[-56,107],[-58,114],[-61.5,124],[-63,137],[-62.5,150],[-62,159],[-64,168],[-64,180],[-59,188],[-54.5,182],[-54,170],[-53.5,158],[-51,142],[-47.5,126],[-45.5,114],[-43,104],[-41,92],[-39,84],[-38,96],[-35,110],[-29.5,126],[-28.5,138],[-31.5,149],[-36,160],[-39.5,174],[-40,192],[-36.5,212],[-30.5,228],[-29.5,238],[-32,250],[-33,264],[-28.5,281],[-21.5,296],[-23.5,305],[-24,312],[-9,313],[-10,304],[-12,296],[-15,278],[-16.5,258],[-14.5,242],[-12.5,232],[-10.5,214],[-6.5,190],[-2.5,170],[1,165]];
   // Each muscle: list of shapes (left side, mirrored for the right).
   const FRONT = {
     'Upper back': [[[-9,47],[-20,51],[-29,56],[-18,57],[-9,54]]],
@@ -720,12 +746,14 @@
       return o + '</g>';
     };
     const heart = cx => { const [hx, hy] = P(7, 80), d = `M${cx + hx},${hy} c-3,-3 -9,-3 -9,3 c0,4 5,7 9,10 c4,-3 9,-6 9,-10 c0,-6 -6,-6 -9,-3z`; return `<g class="${still ? '' : 'gl-heart'}" style="--beat:${beat}s;pointer-events:none"><path d="${d}" fill="#ff5a7a" fill-opacity=".7" filter="url(#glBlur1)"/><path d="${d}" fill="#ff8aa0" fill-opacity=".8"/></g>`; };
-    const head = cx => `<ellipse cx="${cx}" cy="25" rx="${female ? 13 : 14}" ry="16.5" fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".45" stroke-width="1.1"/>` + (female ? `<path d="M${cx - 13},22 Q${cx - 15},6 ${cx},6 Q${cx + 15},6 ${cx + 13},22 Q${cx + 15},40 ${cx + 11},50 Q${cx},44 ${cx - 11},50 Q${cx - 15},40 ${cx - 13},22 Z" fill="#bfe6ff" fill-opacity=".10" stroke="#bfe3ff" stroke-opacity=".3" stroke-width="1"/>` : '');
+    const head = cx => (female ? `<circle cx="${cx}" cy="7" r="7.5" fill="#bfe6ff" fill-opacity=".14" stroke="#bfe3ff" stroke-opacity=".35" stroke-width="1"/><path d="M${cx - 17},30 Q${cx - 19},9 ${cx},9 Q${cx + 19},9 ${cx + 17},30 Q${cx + 18},44 ${cx + 14},48 L${cx - 14},48 Q${cx - 18},44 ${cx - 17},30 Z" fill="#bfe6ff" fill-opacity=".12" stroke="#bfe3ff" stroke-opacity=".32" stroke-width="1"/>` : '') + `<ellipse cx="${cx}" cy="29" rx="${female ? 15 : 16.5}" ry="19.5" fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".5" stroke-width="1.1"/>`;
+    const OL = smooth(OUTLINE.map(([x, y]) => [+(x * (female ? (Math.abs(x) >= 40 && y >= 60 ? 0.86 : lerp(XF, y)) : 1)).toFixed(1), y]));
+    const skin = (cx, attrs) => `<path d="${OL}" transform="translate(${cx} 0)" ${attrs}/><path d="${OL}" transform="translate(${cx} 0) scale(-1 1)" ${attrs}/>`;
     const fig = (cx, set, front) => `<g class="${still ? '' : 'gl-breathe'}">` + head(cx)
-      + both(BODY, cx, 'fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"')
-      + both(BODY, cx, 'fill="none" stroke="#a78bfa" stroke-opacity=".22" stroke-width="5" filter="url(#glBlur2)" style="pointer-events:none"')
+      + skin(cx, 'fill="url(#glSkin)" stroke="#bfe3ff" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"')
+      + skin(cx, 'fill="none" stroke="#a78bfa" stroke-opacity=".24" stroke-width="5" filter="url(#glBlur2)" style="pointer-events:none"')
       + bones(cx, front) + mus(set, cx) + (front ? abs(cx) : '') + (front ? heart(cx) : '')
-      + (still ? '' : both(BODY, cx, 'fill="url(#glSweep)" style="pointer-events:none"')) + `</g>`;
+      + (still ? '' : skin(cx, 'fill="url(#glSweep)" style="pointer-events:none"')) + `</g>`;
     const f = 85, b = 255, grads = GRAD.map((g, i) => g ? `<linearGradient id="glT${i}" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient>` : '').join('');
     return `<svg class="gl" viewBox="0 0 340 336" width="100%" style="display:block;overflow:visible;-webkit-tap-highlight-color:transparent" xmlns="http://www.w3.org/2000/svg"><defs>${grads}`
       + `<linearGradient id="lmtSheen" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#001" stop-opacity=".16"/></linearGradient>`
