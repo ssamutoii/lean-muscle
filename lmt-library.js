@@ -76,9 +76,23 @@
   ,{ name: 'Full Body A', slots: [S('fa1', 3, 8, 10, '2-3m', ['legPress','smithSquat','pendulum','goblet']), S('fa2', 3, 8, 10, '2-3m', ['incPress','incMachPress','incSmith','nIncDb']), S('fa3', 3, 8, 10, '2-3m', ['chestRow','machRow','saRow','seatedRow']), S('fa4', 2, 8, 10, '2m', ['rdl','hipExt','dbRdl','smithRdl']), S('fa5', 2, 12, 15, '60-90s', ['lateral','dbLateral','machLateral','cableY']), S('fa6', 2, 10, 15, '60s', ['cableCrunch','revCrunch','hanging','captain'])] },
   { name: 'Full Body B', slots: [S('fb1', 3, 8, 10, '2-3m', ['split','ffeSplit','legPress','goblet']), S('fb2', 3, 10, 12, '2m', ['pulldown','saPulldown','widePulldown','pullup']), S('fb3', 3, 8, 10, '2-3m', ['flatPress','machPress','smithFlat','pushup']), S('fb4', 2, 10, 12, '90s', ['seatedLegCurl','slSeatedCurl','lyingCurl','standCurl']), S('fb5', 2, 12, 15, '60-90s', ['facePull','revPec','csRearFly','cableRearFly']), S('fb6', 2, 10, 12, '60-90s', ['preacher','hammer','incCurl','bayesian'])] },
   { name: 'Full Body C', slots: [S('fc1', 3, 8, 10, '2-3m', ['goblet','smithSquat','legPress','pendulum']), S('fc2', 3, 8, 10, '2-3m', ['ohp','machOhp','smithOhp','arnold']), S('fc3', 3, 10, 12, '2m', ['seatedRow','wideRow','chestRow','machRow']), S('fc4', 2, 8, 10, '2m', ['hipExt','rdl','dbRdl','smithRdl']), S('fc5', 2, 10, 12, '60-90s', ['ohTri','ohDbTri','saOhTri','pushdown']), S('fc6', 2, 12, 15, '60s', ['standCalf','lpCalf','seatedCalf','slCalf'])] }
+    // Push / Pull / Legs, run twice a week on a 6-day plan
+  ,{ name: 'Push A', slots: [S('psa1', 3, 8, 10, '2-3m', ['incPress','incMachPress','incSmith','nIncDb']), S('psa2', 3, 8, 10, '2-3m', ['ohp','machOhp','smithOhp','arnold']), S('psa3', 2, 10, 12, '2m', ['machPress','flatPress','smithFlat','pushup']), S('psa4', 3, 12, 15, '60-90s', ['lateral','dbLateral','machLateral','cableY']), S('psa5', 3, 10, 12, '60-90s', ['pushdown','rgPushdown','ohTri','ohDbTri'])] }
+  ,{ name: 'Pull A', slots: [S('pla1', 3, 8, 10, '2-3m', ['pulldown','saPulldown','widePulldown','pullup']), S('pla2', 3, 8, 10, '2-3m', ['chestRow','machRow','saRow','seatedRow']), S('pla3', 3, 12, 15, '60-90s', ['facePull','revPec','csRearFly','cableRearFly']), S('pla4', 3, 10, 12, '60-90s', ['incCurl','bayesian','preacher','hammer']), S('pla5', 2, 10, 12, '60-90s', ['hammer','preacher','incCurl','bayesian'])] }
+  ,{ name: 'Legs A', slots: [S('lga1', 3, 8, 10, '2-3m', ['legPress','smithSquat','pendulum','goblet']), S('lga2', 3, 8, 10, '2-3m', ['rdl','hipExt','dbRdl','smithRdl']), S('lga3', 3, 10, 12, '90s', ['seatedLegCurl','slSeatedCurl','lyingCurl','standCurl']), S('lga4', 2, 12, 15, '60-90s', ['legExt','slLegExt','lpLow','goblet']), S('lga5', 3, 12, 15, '60s', ['standCalf','lpCalf','seatedCalf','slCalf']), S('lga6', 3, 12, 15, '60s', ['cableCrunch','revCrunch','hanging','captain'])] }
+  ,{ name: 'Push B', slots: [S('psb1', 3, 8, 10, '2-3m', ['flatPress','machPress','smithFlat','pushup']), S('psb2', 3, 10, 12, '2m', ['incMachPress','incPress','incSmith','nIncDb']), S('psb3', 2, 10, 12, '2m', ['machOhp','ohp','smithOhp','arnold']), S('psb4', 3, 12, 15, '60-90s', ['machLateral','lateral','dbLateral','cableY']), S('psb5', 3, 10, 12, '60-90s', ['ohTri','ohDbTri','saOhTri','pushdown'])] }
+  ,{ name: 'Pull B', slots: [S('plb1', 3, 8, 10, '2-3m', ['seatedRow','wideRow','saRow','machRow']), S('plb2', 3, 10, 12, '2m', ['saPulldown','pulldown','widePulldown','pullup']), S('plb3', 3, 12, 15, '60-90s', ['revPec','csRearFly','cableRearFly','facePull']), S('plb4', 3, 10, 12, '60-90s', ['preacher','bayesian','incCurl','hammer'])] }
+  ,{ name: 'Legs B', slots: [S('lgb1', 3, 8, 10, '2-3m', ['split','ffeSplit','legPress','goblet']), S('lgb2', 3, 8, 10, '2-3m', ['hipExt','dbRdl','smithRdl','rdl']), S('lgb3', 3, 10, 12, '90s', ['lyingCurl','standCurl','seatedLegCurl','slSeatedCurl']), S('lgb4', 2, 10, 12, '2m', ['pendulum','smithSquat','legPress','goblet']), S('lgb5', 3, 12, 15, '60s', ['seatedCalf','slCalf','standCalf','lpCalf']), S('lgb6', 3, 10, 15, '60s', ['hanging','captain','cableCrunch','revCrunch'])] }
   ];
-  // which sessions rotate for each number of training days a week
-  const templates = { 4: { name: 'Upper / Lower', sessions: [0, 1, 2, 3] }, 3: { name: 'Full Body', sessions: [4, 5, 6] }, 2: { name: 'Full Body', sessions: [4, 5] } };
+  // How many days a week -> which sessions rotate. With 1 day a week the three full-body sessions rotate week to week.
+  const templates = {
+    1: { name: 'Full Body', sessions: [4, 5, 6] },
+    2: { name: 'Full Body', sessions: [4, 5] },
+    3: { name: 'Full Body', sessions: [4, 5, 6] },
+    4: { name: 'Upper / Lower', sessions: [0, 1, 2, 3] },
+    5: { name: 'Upper / Lower + Full Body', sessions: [0, 1, 2, 3, 6] },
+    6: { name: 'Push / Pull / Legs', sessions: [7, 8, 9, 10, 11, 12] }
+  };
   const blocks = [
     { name: 'Foundation', v: 0, rep: null, desc: 'Your base program. Learn the lifts and build the log.' },
     { name: 'Variation', v: 1, rep: null, desc: 'Same movement patterns, new exercises that hit the muscles from fresh angles.' },

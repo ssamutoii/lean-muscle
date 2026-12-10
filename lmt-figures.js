@@ -636,17 +636,51 @@
     return svg;
   }
 
-  // front and back body outline, each muscle shaded by weekly sets
-  const tone = n => n >= 10 ? '#c6f432' : n >= 5 ? '#43c9bd' : n >= 1 ? '#3a7fd0' : '#26344d';
-  function bodyMap(c) {
-    const E = (x, y, rx, ry, m, rot) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${tone(c[m] || 0)}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}><title>${m}: ${c[m] || 0}</title></ellipse>`;
-    const pair = (cx, dx, y, rx, ry, m, rot) => E(cx - dx, y, rx, ry, m, rot || 0) + E(cx + dx, y, rx, ry, m, -(rot || 0));
-    const base = cx => `<g fill="#172236" stroke="#2c3d5c" stroke-width="1"><circle cx="${cx}" cy="22" r="14"/><path d="M${cx - 30} 44 Q${cx} 36 ${cx + 30} 44 L${cx + 20} 118 L${cx + 24} 140 L${cx - 24} 140 L${cx - 20} 118 Z"/></g><g stroke="#172236" stroke-linecap="round" fill="none"><path d="M${cx - 34} 52 L${cx - 44} 96 L${cx - 52} 140M${cx + 34} 52 L${cx + 44} 96 L${cx + 52} 140" stroke-width="15"/><path d="M${cx - 13} 138 L${cx - 17} 200 L${cx - 18} 262M${cx + 13} 138 L${cx + 17} 200 L${cx + 18} 262" stroke-width="21"/></g>`;
-    const f = 80, b = 240;
-    return `<svg viewBox="0 0 320 288" width="100%" style="display:block" xmlns="http://www.w3.org/2000/svg">${base(f)}${base(b)}`
-      + pair(f, 31, 50, 9, 10, 'Front delts') + pair(f, 40, 55, 5, 9, 'Side delts', 20) + pair(f, 13, 58, 13, 10, 'Chest') + pair(f, 40, 76, 6, 15, 'Biceps', 12) + pair(f, 48, 118, 5.5, 17, 'Forearms', 18) + E(f, 96, 11, 24, 'Abs') + pair(f, 15, 170, 9.5, 30, 'Quads', 3) + pair(f, 18, 232, 6, 18, 'Calves')
-      + pair(b, 32, 50, 10, 10, 'Rear delts') + E(b, 56, 17, 15, 'Upper back') + pair(b, 15, 88, 9, 22, 'Lats', 16) + pair(b, 40, 77, 6.5, 16, 'Triceps', 12) + pair(b, 48, 118, 5.5, 17, 'Forearms', 18) + pair(b, 11, 136, 12, 12, 'Glutes') + pair(b, 15, 180, 9.5, 28, 'Hamstrings', 3) + pair(b, 18, 232, 7.5, 21, 'Calves')
-      + `<g font-family="Urbanist,sans-serif" font-size="11" font-weight="700" fill="#7787a1" text-anchor="middle"><text x="${f}" y="284">FRONT</text><text x="${b}" y="284">BACK</text></g></svg>`;
+  // Front and back body, each muscle shaded by how many sets it got. thr = set counts for the 3 colour steps.
+  const TONES = ['#26344d', '#3a7fd0', '#43c9bd', '#c6f432'];
+  const tone = (n, thr) => { thr = thr || [1, 5, 10]; return n >= thr[2] ? TONES[3] : n >= thr[1] ? TONES[2] : n >= thr[0] ? TONES[1] : TONES[0]; };
+  // Smooth closed shape through points (Catmull-Rom to Bezier).
+  function smooth(P) {
+    const n = P.length, q = i => P[(i + n) % n];
+    let d = `M${P[0][0]},${P[0][1]}`;
+    for (let i = 0; i < n; i++) { const p0 = q(i - 1), p1 = q(i), p2 = q(i + 1), p3 = q(i + 2); d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]},${p2[1]}`; }
+    return d + 'Z';
+  }
+  const BODY = [[1,40],[-7,41],[-9,50],[-20,53],[-33,56],[-45,61],[-52,72],[-54,90],[-56,116],[-61,140],[-64,168],[-66,186],[-61,195],[-56,186],[-55,170],[-50,142],[-46,122],[-41,100],[-36,88],[-33,108],[-29,138],[-34,162],[-37,194],[-33,228],[-30,248],[-32,270],[-24,302],[-25,312],[-9,313],[-11,300],[-12,272],[-10,248],[-6,214],[-2,190],[1,188]];
+  // Each muscle: list of shapes (left side, mirrored for the right).
+  const FRONT = {
+    'Upper back': [[[-9,47],[-20,51],[-29,56],[-18,57],[-9,54]]],
+    Chest: [[[-2,61],[-13,57],[-27,59],[-36,66],[-36,79],[-28,89],[-14,92],[-3,88]]],
+    'Front delts': [[[-30,57],[-40,58],[-46,64],[-47,76],[-42,80],[-37,70]]],
+    'Side delts': [[[-46,62],[-52,70],[-53,83],[-49,86],[-47,76]]],
+    Biceps: [[[-40,87],[-47,88],[-51,100],[-51,113],[-47,118],[-43,110],[-40,97]]],
+    Forearms: [[[-48,124],[-55,128],[-60,146],[-62,168],[-57,171],[-52,150],[-47,133]]],
+    Quads: [[[-21,178],[-30,182],[-35,200],[-32,224],[-26,240],[-22,232],[-21,206]], [[-5,184],[-17,178],[-19,204],[-19,232],[-14,246],[-9,242],[-6,222],[-4,200]]],
+    Calves: [[[-13,256],[-23,257],[-29,274],[-25,293],[-19,297],[-14,282]]]
+  };
+  const FRONT_DECOR = [[[-14,97],[-25,96],[-29,118],[-27,146],[-16,158],[-13,130]]];
+  const BACK = {
+    'Upper back': [[[0,44],[-9,48],[-22,54],[-33,58],[-27,66],[-15,80],[-6,100],[0,105]]],
+    'Rear delts': [[[-33,58],[-42,58],[-47,64],[-49,76],[-44,75],[-37,66]]],
+    'Side delts': [[[-47,63],[-53,72],[-53,84],[-50,86],[-48,76]]],
+    Lats: [[[-8,101],[-16,85],[-27,73],[-35,78],[-34,99],[-28,122],[-18,140],[-10,128]]],
+    Triceps: [[[-40,84],[-48,86],[-52,100],[-51,114],[-46,117],[-42,104]]],
+    Forearms: [[[-48,124],[-55,128],[-60,146],[-62,168],[-57,171],[-52,150],[-47,133]]],
+    Glutes: [[[-1,158],[-14,153],[-28,158],[-34,174],[-29,192],[-14,197],[-2,191]]],
+    Hamstrings: [[[-20,201],[-31,205],[-33,224],[-28,244],[-22,246],[-20,222]], [[-5,201],[-17,200],[-18,222],[-18,246],[-12,244],[-7,226]]],
+    Calves: [[[-21,252],[-30,264],[-29,284],[-23,294],[-20,278]], [[-11,252],[-19,252],[-19,278],[-16,292],[-11,282],[-10,266]]]
+  };
+  const BACK_DECOR = [[[-1,106],[-8,112],[-11,140],[-2,152]]];
+  function bodyMap(c, opt) {
+    opt = opt || {}; const thr = opt.thr, sel = opt.sel || '';
+    const both = (pts, cx, attrs) => { const d = smooth(pts); return `<path d="${d}" transform="translate(${cx} 0)" ${attrs}/><path d="${d}" transform="translate(${cx} 0) scale(-1 1)" ${attrs}/>`; };
+    const st = m => sel === m ? 'stroke="#ffffff" stroke-width="2.2"' : 'stroke="#0d1524" stroke-width="1.6"';
+    const mus = (set, cx) => Object.keys(set).map(m => set[m].map(pts => both(pts, cx, `data-m="${m}" fill="${tone(c[m] || 0, thr)}" ${st(m)} stroke-linejoin="round"`) + both(pts, cx, `data-m="${m}" fill="url(#lmtSheen)" style="pointer-events:none"`)).join('')).join('');
+    const abs = cx => [96, 112, 128, 144].map((y, i) => { const f = tone(c.Abs || 0, thr), h = i === 3 ? 16 : 14; return [cx - 12, cx + 1.5].map(x => `<rect data-m="Abs" x="${x}" y="${y}" width="10.5" height="${h}" rx="3.5" fill="${f}" ${st('Abs')}/><rect x="${x}" y="${y}" width="10.5" height="${h}" rx="3.5" fill="url(#lmtSheen)" style="pointer-events:none"/>`).join(''); }).join('');
+    const fig = (cx, set, decor, front) => `<ellipse cx="${cx}" cy="25" rx="14" ry="16.5" fill="#1b273b"/>` + both(BODY, cx, 'fill="#1b273b"') + decor.map(p => both(p, cx, 'fill="#223049" stroke="#0d1524" stroke-width="1.2"')).join('') + mus(set, cx) + (front ? abs(cx) : '');
+    const f = 85, b = 255;
+    return `<svg viewBox="0 0 340 336" width="100%" style="display:block;-webkit-tap-highlight-color:transparent" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lmtSheen" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>${fig(f, FRONT, FRONT_DECOR, true)}${fig(b, BACK, BACK_DECOR, false)}`
+      + `<g font-family="Urbanist,sans-serif" font-size="11" font-weight="700" fill="#7787a1" text-anchor="middle" letter-spacing=".06em"><text x="${f}" y="332">FRONT</text><text x="${b}" y="332">BACK</text></g></svg>`;
   }
   function muscles(mus) {
     const out = new Set();
@@ -667,5 +701,5 @@
     return [...out];
   }
 
-  window.LMTFig = { render, bodyMap, muscles, tone, keys: () => Object.keys(EX), frame };
+  window.LMTFig = { render, bodyMap, muscles, tone, TONES, keys: () => Object.keys(EX), frame };
 })();

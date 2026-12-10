@@ -9,7 +9,7 @@
   const st = () => load(SKEY) || {};
   const put = patch => localStorage.setItem(SKEY, JSON.stringify(Object.assign(st(), patch)));
   const hash = o => { const s = JSON.stringify(o); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h + ':' + s.length; };
-  const isEmpty = d => !d || (!(d.history || []).length && !(d.body || []).length);
+  const isEmpty = d => !d || (!(d.history || []).length && !(d.body || []).length && !(d.cardio || []).length);
   const training = l => !!(l && l.draft && l.draft.startedAt);
 
   async function pack(data) {

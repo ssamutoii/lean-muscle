@@ -9,7 +9,7 @@
   const st = () => load(SKEY) || {};
   const put = patch => localStorage.setItem(SKEY, JSON.stringify(Object.assign(st(), patch)));
   const hash = o => { const s = JSON.stringify(o); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h + ':' + s.length; };
-  const isEmpty = d => !d || (!(d.history || []).length && !(d.body || []).length);
+  const isEmpty = d => !d || (!(d.history || []).length && !(d.body || []).length && !(d.cardio || []).length);
   const b64 = s => { const b = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(o); };
 
   async function call(token, url, opt, accept) {

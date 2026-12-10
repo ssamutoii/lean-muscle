@@ -39,6 +39,8 @@
 <script src="lmt-plan.js"></script>
 <script src="lmt-avatar.js"></script>
 <script src="lmt-chars.js"></script>
+<script src="lmt-stats.js"></script>
+<script src="lmt-move.js"></script>
 <link href="vendor/urbanist.css" rel="stylesheet">
 <link rel="stylesheet" href="vendor/regular/style.css">
 <link rel="stylesheet" href="vendor/fill/style.css">
@@ -69,6 +71,7 @@ input[type=number]{-moz-appearance:textfield}
       <button class="hv-go" onClick="{{ heroTap }}"><i class="ph-fill ph-play"></i>{{ heroBtn }}</button>
     </div>
   </div>
+  <button class="{{ cardCls }}" onClick="{{ goCardio }}"><span class="ic"><i class="{{ cardIcon }}"></i></span><span style="flex:1;min-width:0"><b>{{ cardTitle }}</b><span class="s">{{ cardSub }}</span></span><i class="ph ph-caret-right"></i></button>
   <sc-if value="{{ showPersonal }}">
     <button onClick="{{ startSetup }}" style="margin-top:-8px;border:none;border-radius:20px;padding:16px;background:linear-gradient(120deg,#ffffff,#dfe9f7);color:#0f1a2c;display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer"><span style="width:44px;height:44px;flex:none;border-radius:14px;background:#0f1a2c;color:#c6f432;display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ph ph-sparkle"></i></span><span style="flex:1"><b style="display:block;font-size:16px">Personalise your plan</b><span style="font-size:13px;color:#5b6b85">Avatar, body stats and your goal. Takes a minute.</span></span><i class="ph ph-caret-right"></i></button>
   </sc-if>
@@ -148,11 +151,12 @@ input[type=number]{-moz-appearance:textfield}
   <div style="font-size:12px;color:#9ba9c0;margin-top:-10px;padding-left:70px">{{ recoveryNote }}</div>
   </div>
   </sc-if>
-  <div style="font-size:14px;color:#9ba9c0;margin-bottom:-8px">{{ posLabel }}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:-6px"><div style="font-size:14px;color:#9ba9c0">{{ posLabel }}</div>{{ hrChip }}</div>
   <div style="display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px">
     <sc-for list="{{ pager }}" as="p" hint-placeholder-count="6">
       <button onClick="{{ p.tap }}" style="{{ p.style }}">{{ p.n }}</button>
     </sc-for>
+    <button onClick="{{ openAdd }}" aria-label="Add an exercise" style="flex:none;width:48px;height:48px;border-radius:50%;border:1.5px dashed #c6f432;background:none;color:#c6f432;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ph ph-plus"></i></button>
   </div>
   <div style="border-radius:32px;overflow:hidden;background:radial-gradient(90% 80% at 50% 35%,var(--mid) 0%,var(--deep) 70%,#0b111b 100%)">
     <div style="padding:16px 12px 6px">{{ cur.hero }}</div>
@@ -173,7 +177,9 @@ input[type=number]{-moz-appearance:textfield}
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <span style="padding:6px 12px;border-radius:14px;background:#142a40;color:#c6f432;font-size:13px;font-weight:600">{{ cur.scheme }}</span>
     <span style="padding:6px 12px;border-radius:14px;background:linear-gradient(90deg,#1e4d86,#17305a);color:#cfe6ff;font-size:13px;font-weight:600">{{ cur.muscles }}</span>
-    <button onClick="{{ cur.swapTap }}" style="padding:6px 12px;border-radius:14px;border:1.5px solid #c6f432;background:none;color:#c6f432;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-swap"></i>Swap exercise</button>
+    <sc-if value="{{ cur.hasBal }}"><button class="btag" onClick="{{ cur.balTap }}" style="border:none;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-scales"></i>{{ cur.balText }}</button></sc-if>
+    <sc-if value="{{ cur.notExtra }}"><button onClick="{{ cur.swapTap }}" style="padding:6px 12px;border-radius:14px;border:1.5px solid #c6f432;background:none;color:#c6f432;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-swap"></i>Swap exercise</button></sc-if>
+    <sc-if value="{{ cur.isExtra }}"><span class="xtag">Added today</span><button onClick="{{ cur.removeTap }}" style="padding:6px 12px;border-radius:14px;border:1.5px solid #4a2a22;background:none;color:#ff5a3c;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-trash"></i>Remove</button></sc-if>
   </div>
 
   <div style="border-radius:30px;background:#121a29;padding:16px;display:flex;flex-direction:column;gap:14px">
@@ -191,6 +197,7 @@ input[type=number]{-moz-appearance:textfield}
         <button onClick="{{ s.toggle }}" style="{{ s.doneStyle }}"><i class="ph ph-check" style="font-size:22px"></i></button>
       </div>
     </sc-for>
+    <div class="addset"><button onClick="{{ cur.rmSet }}" disabled="{{ cur.rmSetOff }}"><i class="ph ph-minus"></i>Remove set</button><button onClick="{{ cur.addSet }}" disabled="{{ cur.addSetOff }}"><i class="ph ph-plus"></i>Add set</button></div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
       <sc-for list="{{ cur.ratings }}" as="r" hint-placeholder-count="3">
         <button onClick="{{ r.tap }}" style="{{ r.style }}"><span style="font-size:15px;font-weight:700">{{ r.label }}</span><span style="font-size:11px;opacity:0.8">{{ r.sub }}</span></button>
@@ -287,63 +294,154 @@ input[type=number]{-moz-appearance:textfield}
 </sc-if>
 
 <sc-if value="{{ isProgress }}">
-<div class="lmt-view" style="padding:28px 20px 130px;display:flex;flex-direction:column;gap:20px">
+<div class="lmt-view" style="padding:28px 20px 130px;display:flex;flex-direction:column;gap:16px">
   <div style="font-size:26px;font-weight:600">Progress</div>
-  <div class="lmt-seg" role="tablist"><button role="tab" aria-selected="{{ isProgress }}" onClick="{{ goProgress }}">Charts</button><button role="tab" aria-selected="{{ isHistory }}" onClick="{{ goHistory }}">History</button></div>
-  <div style="border-radius:26px;background:#121a29;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div style="font-size:17px;font-weight:600">Muscle map</div><div style="font-size:13px;color:#9ba9c0">Sets in the last 7 days</div></div>
-    {{ muscleMap }}
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:12px;color:#9ba9c0"><sc-for list="{{ mapKey }}" as="k" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:5px"><span style="{{ k.dot }}"></span>{{ k.label }}</span></sc-for></div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px"><sc-for list="{{ muscleRows }}" as="m" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;font-size:13px;color:#cdd8eb;border-bottom:1px solid #212e45;padding:3px 0"><span>{{ m.name }}</span><span style="{{ m.num }}">{{ m.n }}</span></div></sc-for></div>
-    <div style="font-size:12px;color:#7888a3">A set counts for every muscle listed on the exercise.</div>
+  <div class="lmt-seg three" role="tablist"><sc-for list="{{ progTabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div>
+  <div class="lmt-seg sm" role="tablist" style="background:none;padding:0"><sc-for list="{{ perKinds }}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div>
+  <div class="per"><button onClick="{{ perPrev }}" aria-label="Previous"><i class="ph ph-caret-left"></i></button><b>{{ perLabel }}</b><button onClick="{{ perNext }}" disabled="{{ perNextOff }}" aria-label="Next"><i class="ph ph-caret-right"></i></button></div>
+  <div class="stats"><sc-for list="{{ perStats }}" as="t" hint-placeholder-count="6"><div class="{{ t.cls }}"><span class="k"><i class="{{ t.icon }}"></i>{{ t.k }}</span><span class="v">{{ t.v }}</span><span class="s">{{ t.s }}</span></div></sc-for></div>
+  <sc-if value="{{ perIsWeek }}">
+  <div class="pc">
+    <div class="pc-head"><h3>Volume by day</h3><span class="sub">{{ perCompare }}</span></div>
+    <div class="bars"><sc-for list="{{ perBars }}" as="b" hint-placeholder-count="7"><div class="col"><span class="val">{{ b.val }}</span><div class="{{ b.cls }}" style="{{ b.style }}"></div><span class="{{ b.dot }}"></span><span class="{{ b.lcls }}">{{ b.label }}</span></div></sc-for></div>
+    <div class="keyrow"><span><i style="background:linear-gradient(#c6f432,#3a7fd0)"></i>Kilograms lifted</span><span><i style="background:#4db8ff;border-radius:50%"></i>Cardio</span></div>
   </div>
-  <div style="border-radius:26px;background:#121a29;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div style="font-size:17px;font-weight:600">Body weight</div><div style="font-size:13px;color:#9ba9c0;text-align:right">{{ bodySub }}</div></div>
+  </sc-if>
+  <sc-if value="{{ perIsMonth }}">
+  <div class="pc">
+    <div class="pc-head"><h3>Training days</h3><span class="sub">{{ perCompare }}</span></div>
+    <div class="cal"><sc-for list="{{ calHead }}" as="h" hint-placeholder-count="7"><span class="h">{{ h.l }}</span></sc-for><sc-for list="{{ calDays }}" as="d" hint-placeholder-count="30"><span class="{{ d.cls }}">{{ d.n }}</span></sc-for></div>
+    <div class="keyrow"><span><i style="background:#c6f432"></i>Lifting</span><span><i style="background:#1e4d86"></i>Cardio</span><span><i style="background:linear-gradient(135deg,#c6f432 50%,#4db8ff 50%)"></i>Both</span></div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ hasPerPrs }}">
+  <div class="pc"><h3>Personal records</h3><div class="prl"><sc-for list="{{ perPrs }}" as="p" hint-placeholder-count="2"><div><i class="ph-fill ph-trophy"></i><span style="flex:1">{{ p.name }}</span><b>{{ p.v }}</b></div></sc-for></div></div>
+  </sc-if>
+  <div class="fine" style="font-size:12px;color:#7888a3;line-height:1.5">{{ kcalNote }} <a href="{{ kcalUrl1 }}" target="_blank" rel="noopener" style="color:#7cc8ff">Compendium</a> · <a href="{{ kcalUrl2 }}" target="_blank" rel="noopener" style="color:#7cc8ff">Keytel 2005</a></div>
+  <div class="pc">
+    <div class="pc-head"><h3>Body weight</h3><span class="sub" style="text-align:right">{{ bodySub }}</span></div>
     <div style="display:flex;gap:8px"><input type="number" inputmode="decimal" step="0.1" placeholder="Today’s weight (kg)" value="{{ bodyInput }}" onChange="{{ onBody }}" style="flex:1;min-width:0;height:48px;font-size:16px;padding:0 16px;background:#0b111d;border:1px solid #26354e;border-radius:24px;color:#f2f6fd"><button onClick="{{ logBody }}" style="height:48px;padding:0 22px;border-radius:24px;border:none;background:#c6f432;color:#0c110a;font-size:15px;font-weight:700;cursor:pointer">Log</button></div>
     {{ bodyChart }}
   </div>
-  <sc-if value="{{ noHistory }}"><div style="color:#9ba9c0;font-size:15px">Log a session to see progress.</div></sc-if>
   <sc-if value="{{ hasHistory }}">
-    <div style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px">
+  <div class="pc">
+    <h3>Strength by exercise</h3>
+    <div style="display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:0 18px">
       <sc-for list="{{ liftChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.tap }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
     </div>
     <div style="display:flex;flex-direction:column;gap:4px">
-      <div style="font-size:16px;color:#cdd8eb">{{ liftName }}</div>
-      <div style="font-size:44px;font-weight:500;color:#c6f432;line-height:1.1">{{ liftBig }}<span style="font-size:20px"> kg</span></div>
+      <div style="font-size:15px;color:#cdd8eb">{{ liftName }}</div>
+      <div style="font-size:40px;font-weight:500;color:#c6f432;line-height:1.1">{{ liftBig }}<span style="font-size:18px"> kg</span></div>
       <div style="font-size:13px;color:#9ba9c0">{{ liftDelta }}</div>
       <div style="margin-top:8px">{{ liftChart }}</div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div style="font-size:18px;font-weight:600">Volume per session</div>
-      <div style="display:flex;align-items:flex-end;gap:8px;height:150px;padding:12px;border-radius:26px;background:#121a29">
-        <sc-for list="{{ volBars }}" as="b" hint-placeholder-count="4">
-          <div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><div style="font-size:10px;color:#9ba9c0">{{ b.val }}</div><div style="{{ b.bar }}"></div><div style="font-size:10px;color:#7888a3">{{ b.label }}</div></div>
-        </sc-for>
-      </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isMuscles }}">
+<div class="lmt-view" style="padding:28px 20px 130px;display:flex;flex-direction:column;gap:16px">
+  <div style="font-size:26px;font-weight:600">Progress</div>
+  <div class="lmt-seg three" role="tablist"><sc-for list="{{ progTabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div>
+  <div class="pc">
+    <div class="pc-head"><h3>Muscles worked</h3><div class="lmt-seg sm" style="width:150px;padding:3px"><sc-for list="{{ mapModes }}" as="t" hint-placeholder-count="2"><button aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div></div>
+    <div class="per"><button onClick="{{ mapPrev }}" aria-label="Previous week"><i class="ph ph-caret-left"></i></button><b>{{ mapLabel }}</b><button onClick="{{ mapNext }}" disabled="{{ mapNextOff }}" aria-label="Next week"><i class="ph ph-caret-right"></i></button></div>
+    <sc-if value="{{ mapIsDay }}"><div class="daychips"><sc-for list="{{ mapDays }}" as="d" hint-placeholder-count="7"><button class="{{ d.cls }}" onClick="{{ d.tap }}">{{ d.dow }}<span>{{ d.n }}</span></button></sc-for></div></sc-if>
+    <div onClick="{{ mapTap }}">{{ muscleMap }}</div>
+    <div class="keyrow" style="justify-content:center"><sc-for list="{{ mapKey }}" as="k" hint-placeholder-count="4"><span><i style="{{ k.dot }}"></i>{{ k.label }}</span></sc-for></div>
+    <div class="mapnote"><i class="ph ph-hand-tap" style="font-size:18px;color:#7cc8ff;flex:none"></i><span>{{ mapNote }}</span></div>
+  </div>
+  <div class="pc">
+    <div class="pc-head"><h3>Balance</h3><span class="sub">{{ balSub }}</span></div>
+    <div class="sub">{{ balIntro }}</div>
+    <div class="bal"><sc-for list="{{ balRows }}" as="r" hint-placeholder-count="14"><div class="r"><span class="n">{{ r.m }}</span><span class="t"><span class="band" style="{{ r.band }}"></span><span class="fill" style="{{ r.fill }}"></span><span class="plan" style="{{ r.plan }}"></span></span><span class="v" style="{{ r.vs }}">{{ r.a }}</span></div></sc-for></div>
+    <div class="keyrow"><span><i style="background:rgba(198,244,50,.25);border:1px dashed #c6f432"></i>10–20 sets a week</span><span><i style="background:#f2f6fd;width:3px"></i>Your plan</span></div>
+    <sc-if value="{{ hasTips }}"><div class="tips"><sc-for list="{{ balTips }}" as="t" hint-placeholder-count="2"><div class="tip"><i class="{{ t.icon }}" style="{{ t.ic }}"></i><div style="flex:1"><div>{{ t.text }}</div><sc-if value="{{ t.canAdd }}"><button class="go" onClick="{{ t.tap }}"><i class="ph ph-plus"></i>{{ t.btn }}</button></sc-if></div></div></sc-for></div></sc-if>
+    <div class="auto"><div class="tx"><b>Auto-balance</b>{{ autoText }}</div><button class="sw" role="switch" aria-checked="{{ autoOn }}" aria-label="Auto-balance" onClick="{{ autoToggle }}"></button></div>
+    <div class="fine">Sets count fully for the main muscle and half for helpers, as in the 2024 volume meta-regression. <a href="{{ balUrl1 }}" target="_blank" rel="noopener">Weekly sets and growth</a> · <a href="{{ balUrl2 }}" target="_blank" rel="noopener">Indirect sets</a></div>
+  </div>
+  <div class="pc">
+    <div class="pc-head"><h3>Timeline</h3><div class="lmt-seg sm" style="width:150px;padding:3px"><sc-for list="{{ tlModes }}" as="t" hint-placeholder-count="2"><button aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div></div>
+    <div class="tl" style="{{ tlGrid }}"><span></span><sc-for list="{{ tlHead }}" as="h" hint-placeholder-count="8"><span class="h">{{ h.a }}<br>{{ h.b }}</span></sc-for><sc-for list="{{ tlCells }}" as="c" hint-placeholder-count="20"><span class="{{ c.cls }}" style="{{ c.style }}">{{ c.t }}</span></sc-for></div>
+    <div class="fine">{{ tlNote }}</div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCardio }}">
+<div class="lmt-view" style="padding:0 20px 140px;display:flex;flex-direction:column;gap:16px">
+  <div style="position:sticky;top:0;z-index:20;margin:0 -20px;padding:calc(12px + env(safe-area-inset-top)) 20px 10px;background:rgba(10,16,27,0.94);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px">
+    <button onClick="{{ cBack }}" aria-label="Back" style="width:48px;height:48px;flex:none;border-radius:50%;border:none;background:#121a29;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ph ph-caret-left"></i></button>
+    <div style="flex:1;font-size:20px;font-weight:700">{{ cTitle }}</div>{{ hrChip }}
+  </div>
+  <sc-if value="{{ cPick }}">
+    <div class="ctypes"><sc-for list="{{ cTypes }}" as="t" hint-placeholder-count="6"><button class="{{ t.cls }}" onClick="{{ t.tap }}"><i class="{{ t.icon }}"></i>{{ t.label }}</button></sc-for></div>
+    <div class="pc">
+      <h3>{{ cStartTitle }}</h3>
+      <div class="sub">{{ cStartSub }}</div>
+      <button class="bigbtn blue" onClick="{{ cStart }}"><i class="{{ cStartIcon }}"></i>{{ cStartBtn }}</button>
+      <sc-if value="{{ cCanGps }}"><button class="ghostbtn" onClick="{{ cStartNoGps }}"><i class="ph ph-timer"></i>Time only, no GPS</button></sc-if>
+    </div>
+    <div class="pc">
+      <h3>Log one you’ve done</h3>
+      <div class="cform"><label>Minutes<input type="number" inputmode="numeric" value="{{ cmMin }}" onChange="{{ onCmMin }}" placeholder="30"></label><label>Km<input type="number" inputmode="decimal" step="0.01" value="{{ cmKm }}" onChange="{{ onCmKm }}" placeholder="optional"></label><label>Avg bpm<input type="number" inputmode="numeric" value="{{ cmHr }}" onChange="{{ onCmHr }}" placeholder="optional"></label></div>
+      <button class="ghostbtn" onClick="{{ cmSave }}" disabled="{{ cmOff }}"><i class="ph ph-check"></i>{{ cmLabel }}</button>
+      <div class="fine" style="font-size:12px;color:#7888a3">{{ cToast }}</div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ cLive }}">
+    <div class="live">
+      <div class="gpsb"><i style="{{ gpsDot }}"></i>{{ gpsText }}</div>
+      <div class="big">{{ lvMain }}<small>{{ lvUnit }}</small></div>
+      <div class="row"><div><b>{{ lvTime }}</b><span>Time</span></div><div><b>{{ lvPace }}</b><span>{{ lvPaceL }}</span></div><div><b>{{ lvHr }}</b><span>Heart rate</span></div></div>
+      <sc-if value="{{ lvGps }}"><div class="route">{{ lvRoute }}</div></sc-if>
+    </div>
+    <sc-if value="{{ lvHasSplits }}"><div class="pc"><h3>Splits</h3><div class="splits"><sc-for list="{{ lvSplits }}" as="x" hint-placeholder-count="3"><div><b>{{ x.k }}</b><span class="sb" style="{{ x.bar }}"></span><span style="text-align:right;font-variant-numeric:tabular-nums">{{ x.t }}</span></div></sc-for></div></div></sc-if>
+    <div class="fine" style="font-size:12px;color:#7888a3;line-height:1.5;text-align:center">{{ lvTip }}</div>
+  </sc-if>
+  <sc-if value="{{ cShowDone }}">
+    <div class="pc" style="background:linear-gradient(150deg,#17375c,#121a29)">
+      <div style="font-size:13px;color:#4db8ff;font-weight:700">Saved</div>
+      <div style="font-size:26px;font-weight:700">{{ cdTitle }}</div>
+      <div class="stats"><sc-for list="{{ cdStats }}" as="t" hint-placeholder-count="3"><div class="stat"><span class="k">{{ t.k }}</span><span class="v">{{ t.v }}</span></div></sc-for></div>
+      <sc-if value="{{ cdHasRoute }}"><div class="live" style="padding:8px;border-radius:20px"><div class="route">{{ cdRoute }}</div></div></sc-if>
+      <sc-if value="{{ cdHasRoute }}"><button class="ghostbtn" onClick="{{ cdExport }}"><i class="ph ph-download-simple"></i>Export for Strava or Zepp (.tcx)</button></sc-if>
+      <button class="bigbtn" onClick="{{ cdDone }}">Done</button>
     </div>
   </sc-if>
 </div>
+<sc-if value="{{ cLive }}">
+<div style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:30;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,#090d14 72%,rgba(9,13,20,0));display:flex;gap:10px">
+  <button class="ghostbtn" style="flex:1;height:58px;border-radius:29px" onClick="{{ lvPauseTap }}"><i class="{{ lvPauseIcon }}"></i>{{ lvPauseLabel }}</button>
+  <button class="bigbtn" style="flex:1.3" onClick="{{ lvFinish }}"><i class="ph-fill ph-flag-checkered"></i>{{ lvFinishLabel }}</button>
+</div>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ isHistory }}">
 <div class="lmt-view" style="padding:28px 20px 130px;display:flex;flex-direction:column;gap:14px">
   <div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:26px;font-weight:600">Progress</div><button onClick="{{ exportCsv }}" style="height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #c6f432;background:transparent;color:#c6f432;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-download-simple"></i>Export</button></div>
-  <div class="lmt-seg" role="tablist"><button role="tab" aria-selected="{{ isProgress }}" onClick="{{ goProgress }}">Charts</button><button role="tab" aria-selected="{{ isHistory }}" onClick="{{ goHistory }}">History</button></div>
+  <div class="lmt-seg three" role="tablist"><sc-for list="{{ progTabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.tap }}">{{ t.label }}</button></sc-for></div>
   <div style="font-size:13px;color:#9ba9c0">{{ toast }}</div>
-  <sc-if value="{{ noHistory }}"><div style="color:#9ba9c0;font-size:15px">No sessions yet.</div></sc-if>
+  <sc-if value="{{ noActivity }}"><div style="color:#9ba9c0;font-size:15px">No sessions yet.</div></sc-if>
   <sc-for list="{{ histList }}" as="h" hint-placeholder-count="2">
     <div style="border-radius:28px;background:#121a29;overflow:hidden">
       <button onClick="{{ h.tap }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;background:none;border:none;cursor:pointer;text-align:left">
-        <span style="{{ h.dot }}"></span>
+        <span style="{{ h.dot }}"><i class="{{ h.icon }}"></i></span>
         <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">{{ h.name }}</div><div style="font-size:13px;color:#9ba9c0;margin-top:2px">{{ h.when }}</div></div>
         <div style="text-align:right;font-size:13px;color:#cdd8eb">{{ h.vol }}<br>{{ h.dur }}</div>
       </button>
       <sc-if value="{{ h.open }}">
         <div style="padding:0 18px 16px;display:flex;flex-direction:column;gap:10px">
-          <button onClick="{{ h.delTap }}" style="align-self:flex-start;height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #4a2a22;background:none;color:#ff5a3c;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-trash"></i>Delete session</button>
+          <sc-if value="{{ h.hasRoute }}"><div style="border-radius:18px;background:#0b111d;padding:6px">{{ h.route }}</div></sc-if>
           <sc-for list="{{ h.details }}" as="x" hint-placeholder-count="0">
             <div style="display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid #212e45"><div style="font-size:14px;font-weight:600">{{ x.name }}</div><div style="font-size:13px;color:#9ba9c0">{{ x.sets }}</div></div>
           </sc-for>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <sc-if value="{{ h.hasRoute }}"><button onClick="{{ h.exportTap }}" style="height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #35486c;background:none;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-download-simple"></i>Export .tcx</button></sc-if>
+            <button onClick="{{ h.delTap }}" style="height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #4a2a22;background:none;color:#ff5a3c;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-trash"></i>Delete</button>
+          </div>
         </div>
       </sc-if>
     </div>
@@ -513,6 +611,7 @@ input[type=number]{-moz-appearance:textfield}
     <div style="font-size:14px;color:#9ba9c0">{{ sessStatus }}</div>
     <button onClick="{{ resumeTap }}" style="{{ btnLime }}">{{ resumeLabel }}</button>
     <button onClick="{{ restartSession }}" style="{{ btnPlain }}">Restart: reset the timer and today’s entries</button>
+    <button onClick="{{ openAdd }}" style="{{ btnPlain }}">Add an exercise to this session</button>
     <button onClick="{{ discardSession }}" style="{{ btnRed }}">Discard session</button>
     <div style="font-size:15px;font-weight:600;margin-top:8px">Do a different session today</div>
     <sc-for list="{{ sessOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.tap }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
@@ -549,6 +648,34 @@ input[type=number]{-moz-appearance:textfield}
 </div>
 </sc-if>
 
+<sc-if value="{{ sheetAdd }}">
+<div class="lmt-back" onClick="{{ closeSheet }}" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:62;display:flex;align-items:flex-end;justify-content:center">
+  <div onClick="{{ stopProp }}" style="width:100%;max-width:440px;height:88vh;overflow-y:auto;overscroll-behavior:contain;background:#121a29;border-radius:32px 32px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-shrink:0"><div style="flex:1"><div style="font-size:22px;font-weight:700">Add an exercise</div><div style="font-size:13px;color:#9ba9c0;margin-top:4px;line-height:1.4">{{ addSub }}</div></div><button onClick="{{ closeSheet }}" aria-label="Close" style="width:40px;height:40px;flex:none;border-radius:50%;border:none;background:#0b111d;font-size:18px;cursor:pointer"><i class="ph ph-x"></i></button></div>
+    <div class="srchw"><i class="ph ph-magnifying-glass"></i><input class="srch" type="search" placeholder="Search exercises or equipment" value="{{ addQ }}" onChange="{{ onAddQ }}"></div>
+    <div class="mchips"><sc-for list="{{ addChips }}" as="c" hint-placeholder-count="6"><button class="{{ c.cls }}" onClick="{{ c.tap }}">{{ c.label }}</button></sc-for></div>
+    <div class="exl"><sc-for list="{{ addList }}" as="o" hint-placeholder-count="5"><button class="exi" onClick="{{ o.tap }}"><span class="pic">{{ o.pic }}</span><span style="flex:1;min-width:0"><b>{{ o.name }}</b><small>{{ o.mus }} · {{ o.eq }}</small></span><span class="plus"><i class="ph ph-plus"></i></span></button></sc-for></div>
+    <sc-if value="{{ addNone }}"><div style="font-size:14px;color:#9ba9c0;text-align:center;padding:20px 0">No exercises match. Try another word.</div></sc-if>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{ sheetHr }}">
+<div class="lmt-back" onClick="{{ closeSheet }}" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:62;display:flex;align-items:flex-end;justify-content:center">
+  <div onClick="{{ stopProp }}" style="width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:#121a29;border-radius:32px 32px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px">
+    <div style="font-size:22px;font-weight:700">Heart-rate sensor</div>
+    <div style="font-size:15px;color:#cdd8eb;line-height:1.5">{{ hrHelp }}</div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:#cdd8eb;line-height:1.45">
+      <div style="display:flex;gap:10px"><i class="ph ph-check-circle" style="color:#c6f432;font-size:18px;flex:none"></i><span>Works with any strap or watch that broadcasts heart rate over standard Bluetooth: Amazfit Helio Strap, Polar, Garmin HRM, Wahoo, Coros and most chest straps.</span></div>
+      <div style="display:flex;gap:10px"><i class="ph ph-check-circle" style="color:#c6f432;font-size:18px;flex:none"></i><span>Amazfit: turn on heart-rate broadcast for your device in the Zepp app first.</span></div>
+      <div style="display:flex;gap:10px"><i class="ph ph-check-circle" style="color:#c6f432;font-size:18px;flex:none"></i><span>Your heart rate is used for calories and saved with the session. It stays on your phone and in your account.</span></div>
+      <div style="display:flex;gap:10px"><i class="ph ph-info" style="color:#7cc8ff;font-size:18px;flex:none"></i><span>Apple Health and Health Connect only open to apps installed from the App Store or Google Play, so this web app can’t sync with them yet.</span></div>
+    </div>
+    <sc-if value="{{ hrCan }}"><button class="bigbtn" onClick="{{ hrConnect }}"><i class="ph-fill ph-heartbeat"></i>{{ hrBtn }}</button></sc-if>
+    <sc-if value="{{ hrIsOn }}"><button class="ghostbtn red" onClick="{{ hrOff }}">Disconnect {{ hrName }}</button></sc-if>
+    <button class="ghostbtn" onClick="{{ closeSheet }}">Close</button>
+  </div>
+</div>
+</sc-if>
 <sc-if value="{{ sheetInfo }}">
 <div class="lmt-back" onClick="{{ closeSheet }}" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:65;display:flex;align-items:flex-end;justify-content:center">
   <div onClick="{{ stopProp }}" style="width:100%;max-width:440px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;background:#121a29;border-radius:32px 32px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px">
@@ -581,7 +708,7 @@ input[type=number]{-moz-appearance:textfield}
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { view: 'home', data: null, draft: null, now: Date.now(), timer: null, summary: null, ai: null, liftId: null, toast: '', paused: false, howOpen: true, confirm: false, previewIdx: null, openHist: null, savedAt: 0, sheet: null, delId: null, swapSlot: null, infoId: null, skipAvatar: false, bodyInput: '', progTab: 'plan', suStep: 0, avTab: 'body', pfWeightIn: '', avKick: 0 };
+  state = { view: 'home', data: null, draft: null, now: Date.now(), timer: null, summary: null, ai: null, liftId: null, toast: '', paused: false, howOpen: true, confirm: false, previewIdx: null, openHist: null, savedAt: 0, sheet: null, delId: null, swapSlot: null, infoId: null, skipAvatar: false, bodyInput: '', progTab: 'plan', suStep: 0, avTab: 'body', pfWeightIn: '', avKick: 0, perKind: 'week', perOff: 0, mapMode: 'week', mapOff: 0, mapDay: null, selM: null, tlMode: 'weeks', addQ: '', addM: '', cType: 'run', cMan: null, cDone: null, mv: 0 };
   KEY = 'lean-muscle-tracker:v2';
   BLOCK_LEN = 16;
   LIME = '#c6f432';
@@ -656,20 +783,42 @@ class Component extends DCLogic {
     if (slot && ex.w > 0) for (const id of slot.opts) { const o = this.EX[id], ot = D.targets[id]; if (id !== ex.id && ot && o.w > 0 && ot.w > 0) { const e1 = ot.w * (1 + ot.r / 30) * (ex.w / o.w); return { w: this.rnd(ex, e1 / (1 + (lo + 2) / 30)), r: lo, lo, hi }; } }
     return { w: this.startW(D, ex), r: lo, lo, hi };
   }
+  slotsOf(dr) { return this.SESS[dr.idx].slots.concat((dr.add || []).filter(a => dr.ex[a.id])); }
+  slotOf(id, dr) { return this.SLOT[id] || ((dr || this.state.draft).add || []).find(a => a.id === id) || null; }
+  balCtx(D) { return { EX: this.EX, muscles: window.LMTFig.muscles, SESS: this.SESS, tpl: this.tpl(D), days: (D.plan && D.plan.days) || 4, exFor: sl => this.exFor(D, sl), now: Date.now() }; }
+  balance(D) { const k = D.history.length + ':' + (D.history.length ? D.history[D.history.length - 1].id : 0) + ':' + JSON.stringify([D.plan, (D.profile || {}).goal, (D.profile || {}).autoBal, (D.profile || {}).exp, D.block, D.reduceNext, D.locks, this.melIso(new Date()).slice(0, 10)]); if (this._balK !== k) { this._balK = k; this._bal = window.LMTStats.balance(D, this.balCtx(D)); } return this._bal; }
   lastLog(D, exId) { for (let i = D.history.length - 1; i >= 0; i--) { const e = D.history[i].exercises.find(z => z.id === exId && z.sets.length); if (e) return e; } return null; }
   draftEx(D, slot, e, n) { const [lo, hi] = this.rangeFor(D, slot, e), t = this.targetFor(D, e, lo, hi, slot); return { exId: e.id, lo, hi, tw: t.w, tr: t.r, sets: Array.from({ length: n }, () => ({ w: String(t.w), r: String(t.r), done: false })), rating: 'target', pain: false, note: '' }; }
-  mkDraft(D, idx) { const ex = {}, newbie = (D.profile || {}).exp === 'new' && D.block === 0; this.SESS[idx].slots.forEach(slot => { ex[slot.id] = this.draftEx(D, slot, this.exFor(D, slot), Math.max(1, slot.sets - (D.reduceNext ? 1 : 0) - (newbie && slot.sets > 2 ? 1 : 0))); }); return { idx, recovery: null, startedAt: null, cur: 0, ex }; }
+  mkDraft(D, idx) {
+    const ex = {}, newbie = (D.profile || {}).exp === 'new' && D.block === 0, S = window.LMTStats;
+    const dl = S ? S.slotDeltas(this.SESS[idx], this.balance(D).adjust, this.EX, window.LMTFig.muscles, sl => this.exFor(D, sl)) : {};
+    this.SESS[idx].slots.forEach(slot => { const b = dl[slot.id]; ex[slot.id] = this.draftEx(D, slot, this.exFor(D, slot), Math.max(1, slot.sets + (b ? b.d : 0) - (D.reduceNext ? 1 : 0) - (newbie && slot.sets > 2 ? 1 : 0))); if (b) ex[slot.id].bal = b; });
+    return { idx, recovery: null, startedAt: null, cur: 0, ex, add: [] };
+  }
+  // An exercise added during a session gets its own slot. Rep range follows the exercise type.
+  addEx(exId) {
+    const D = this.state.data, e = this.EX[exId]; if (!e) return;
+    const small = /Calves|Abs|Side delts|Rear delts|Forearms/.test(window.LMTFig.muscles(e.mus).join()) && !e.c;
+    this.upd(d => {
+      d.add = d.add || []; let n = d.add.length + 1; while (d.ex['x' + n]) n++;
+      const slot = { id: 'x' + n, sets: 3, lo: e.c ? 8 : small ? 12 : 10, hi: e.c ? 10 : small ? 15 : 12, rest: e.c ? '2m' : '60-90s', opts: [exId], extra: true };
+      d.add.push(slot); d.ex[slot.id] = this.draftEx(D, slot, e, 3); d.cur = this.slotsOf(d).length - 1;
+    }, () => { this.setState({ sheet: null, addQ: '', addM: '' }); this.go('workout'); });
+  }
+  removeEx(id) { this.upd(d => { d.add = (d.add || []).filter(a => a.id !== id); delete d.ex[id]; d.cur = Math.max(0, Math.min(d.cur, this.slotsOf(d).length - 1)); }, () => window.scrollTo(0, 0)); }
+  setCount(id, delta) { this.upd(d => { const ss = d.ex[id].sets; if (delta > 0 && ss.length < 8) { const l = ss[ss.length - 1] || { w: String(d.ex[id].tw), r: String(d.ex[id].tr) }; ss.push({ w: l.w, r: l.r, done: false }); } else if (delta < 0 && ss.length > 1 && !ss[ss.length - 1].done) ss.pop(); }); }
 
-  applySession(D, idx, logs, recovery, when, durMin, noTime) {
+  applySession(D, idx, logs, recovery, when, durMin, noTime, meta) {
     const adj = [], prs = [];
     logs.forEach(L => {
-      const ex = this.EX[L.exId], slot = this.SLOT[L.slot], prev = this.lastLog(D, ex.id);
+      const ex = this.EX[L.exId], slot = this.SLOT[L.slot] || { id: L.slot, opts: [L.exId], extra: true }, prev = this.lastLog(D, ex.id);
       if (L.pain) D.pain[ex.id] = (D.pain[ex.id] || 0) + 1;
       if (!L.sets.length) { adj.push(`${ex.name}: not logged, target unchanged.`); return; }
       const w = Math.max(...L.sets.map(s => s.w)), minR = Math.min(...L.sets.map(s => s.r));
       const bestSet = L.sets.reduce((a, s) => this.e1(s) > this.e1(a) ? s : a, L.sets[0]), e1 = this.e1(bestSet);
       if (D.best[ex.id] && e1 > D.best[ex.id] + 0.01 && bestSet.w > 0) prs.push(`${ex.name}: ${this.fw(bestSet.w)} kg × ${bestSet.r} (est. 1-rep max ${Math.round(e1)} kg)`);
       D.best[ex.id] = Math.max(D.best[ex.id] || 0, e1);
+      if ((D.pain[ex.id] || 0) >= 2 && slot.extra) { D.painHist[ex.id] = true; D.pain[ex.id] = 0; adj.push(`${ex.name}: joint pain flagged twice. Leave it out for now and get it checked if it continues.`); return; }
       if ((D.pain[ex.id] || 0) >= 2) {
         D.painHist[ex.id] = true; D.pain[ex.id] = 0;
         const cand = slot.opts.map((id, i) => ({ id, i })).filter(o => o.id !== ex.id && !D.painHist[o.id]);
@@ -693,7 +842,7 @@ class Component extends DCLogic {
       D.targets[ex.id] = { w: nw, r: nr, lo: L.lo, hi: L.hi }; adj.push(msg);
     });
     if (!D.history.length && !D.startSex) D.startSex = D.sex || 'male';
-    D.history.push({ id: when.getTime(), ts: when.toISOString(), melIso: this.melIso(when), noTime: !!noTime, session: this.SESS[idx].name, idx, block: D.block, recovery, durationMin: durMin, exercises: logs.map(L => ({ id: L.exId, slot: L.slot, name: this.EX[L.exId].name, lo: L.lo, hi: L.hi, planned: L.planned, sets: L.sets, rating: L.rating, pain: L.pain, note: L.note })) });
+    D.history.push(Object.assign({ id: when.getTime(), ts: when.toISOString(), melIso: this.melIso(when), noTime: !!noTime, session: this.SESS[idx].name, idx, block: D.block, recovery, durationMin: durMin, exercises: logs.map(L => Object.assign({ id: L.exId, slot: L.slot, name: this.EX[L.exId].name, lo: L.lo, hi: L.hi, planned: L.planned, sets: L.sets, rating: L.rating, pain: L.pain, note: L.note }, L.extra ? { extra: true } : {})) }, meta && meta.hr ? { hr: meta.hr } : {}));
     const l2 = D.history.slice(-2);
     D.reduceNext = l2.length === 2 && l2.every(h => h.recovery === 'amber' || h.recovery === 'red');
     if (D.reduceNext) adj.push('Recovery was Amber/Red two sessions in a row, so next session runs 1 fewer set per exercise.');
@@ -703,10 +852,10 @@ class Component extends DCLogic {
   }
   rebuild(history, keep) {
     const D = this.blank(); D.body = keep.body || []; D.goal = keep.goal || 4;
-    ['profile', 'avatar', 'plan', 'mob'].forEach(k => { if (keep[k]) D[k] = this.clone(keep[k]); });
+    ['profile', 'avatar', 'plan', 'mob', 'cardio'].forEach(k => { if (keep[k]) D[k] = this.clone(keep[k]); });
     if (keep.sex) D.sex = keep.sex;
     if (history.length) D.startSex = keep.startSex || 'male';
-    history.forEach(h => this.applySession(D, h.idx, h.exercises.map(e => ({ slot: e.slot, exId: e.id, lo: e.lo, hi: e.hi, planned: e.planned != null ? e.planned : (this.SLOT[e.slot] || {}).sets || e.sets.length, sets: e.sets, rating: e.rating, pain: e.pain, note: e.note })), h.recovery, new Date(h.ts), h.durationMin, h.noTime));
+    history.forEach(h => this.applySession(D, h.idx, h.exercises.map(e => ({ slot: e.slot, exId: e.id, lo: e.lo, hi: e.hi, planned: e.planned != null ? e.planned : (this.SLOT[e.slot] || {}).sets || e.sets.length, sets: e.sets, rating: e.rating, pain: e.pain, note: e.note, extra: e.extra })), h.recovery, new Date(h.ts), h.durationMin, h.noTime, { hr: h.hr }));
     D.mlocks = Object.assign({}, keep.mlocks || {}); Object.assign(D.locks, D.mlocks);
     return D;
   }
@@ -714,7 +863,7 @@ class Component extends DCLogic {
 
   // ---------- plan, profile and avatar ----------
   tpl(D) { const T = window.LMT.templates; return (T[(D.plan && D.plan.days) || 4] || T[4]).sessions; }
-  blockLen(D) { return this.tpl(D).length * 4; }
+  blockLen(D) { return ((D.plan && D.plan.days) || 4) * 4; }
   nextAfter(D, idx) { const t = this.tpl(D); return t[(t.indexOf(idx) + 1) % t.length]; }
   prof(D) { return (D && D.profile) || {}; }
   weightOf(D) { const b = (D.body || []); return b.length ? b[b.length - 1].kg : null; }
@@ -775,7 +924,7 @@ class Component extends DCLogic {
   }
 
   async componentDidMount() {
-    await new Promise(r => { const t = () => window.LMT && window.LMTFig && window.LMTInfo && window.LMTPlan && window.LMTAvatar && window.LMTChars ? r() : setTimeout(t, 30); t(); });
+    await new Promise(r => { const t = () => window.LMT && window.LMTFig && window.LMTInfo && window.LMTPlan && window.LMTAvatar && window.LMTChars && window.LMTStats && window.LMTMove ? r() : setTimeout(t, 30); t(); });
     this.defs();
     const parse = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
     let a = null, b = null;
@@ -791,8 +940,11 @@ class Component extends DCLogic {
     this.iv = setInterval(() => {
       const S = this.state, now = Date.now();
       if (S.timer && now >= S.timer.end) { this.beep(); this.setState({ timer: null, now }); }
-      else if (S.timer || (S.draft && S.draft.startedAt && (S.view === 'workout' || S.view === 'home'))) this.setState({ now });
+      else if (S.timer || (S.draft && S.draft.startedAt && (S.view === 'workout' || S.view === 'home')) || (window.LMTMove.RUN.active() && (S.view === 'cardio' || S.view === 'home'))) this.setState({ now });
     }, 500);
+    this.mvL = () => { if (!this._mvT) this._mvT = setTimeout(() => { this._mvT = null; this.setState({ mv: Date.now() }); }, 250); };
+    window.addEventListener('lmt-move', this.mvL);
+    if (window.LMTMove.RUN.active()) { window.LMTMove.RUN.resumeWatch(); this.setState({ view: 'cardio' }); }
     this.acct = () => this.setState({ acct: Date.now() });
     window.addEventListener('lmt-account', this.acct);
     this.acct();
@@ -800,7 +952,7 @@ class Component extends DCLogic {
     document.addEventListener('visibilitychange', this.vis);
     if (draft.startedAt) this.wake(true);
   }
-  componentWillUnmount() { window.removeEventListener('lmt-account', this.acct); clearInterval(this.iv); document.removeEventListener('visibilitychange', this.vis); }
+  componentWillUnmount() { window.removeEventListener('lmt-move', this.mvL); window.removeEventListener('lmt-account', this.acct); clearInterval(this.iv); document.removeEventListener('visibilitychange', this.vis); }
   componentDidUpdate() { if (this.state.data) this.theme(this.state.data); if (this.state.avKick !== this._kick) { this._kick = this.state.avKick; requestAnimationFrame(() => document.querySelectorAll('[data-av-stage]').forEach(el => window.LMTAvatar.react(el))); } const s = this.heroEl && this.heroEl.querySelector('svg'); if (s && s.pauseAnimations) { if (this.state.paused && !s.animationsPaused()) s.pauseAnimations(); else if (!this.state.paused && s.animationsPaused()) s.unpauseAnimations(); } }
   async wake(on) { try { if (on) { if (!this.wl && navigator.wakeLock) this.wl = await navigator.wakeLock.request('screen'); } else if (this.wl) { await this.wl.release(); this.wl = null; } } catch (e) { this.wl = null; } }
   beep() { try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.2, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.6); o.start(); o.stop(c.currentTime + 0.6); } catch (e) {} }
@@ -834,11 +986,12 @@ class Component extends DCLogic {
 
   submit() {
     const D = this.clone(this.state.data), dr = this.state.draft, now = new Date();
-    const logs = this.SESS[dr.idx].slots.map(slot => { const x = dr.ex[slot.id]; return { slot: slot.id, exId: x.exId, lo: x.lo, hi: x.hi, planned: x.sets.length, sets: x.sets.filter(s => s.done && +s.r > 0).map(s => ({ w: +s.w || 0, r: +s.r })), rating: x.rating, pain: x.pain, note: x.note }; });
+    const logs = this.slotsOf(dr).map(slot => { const x = dr.ex[slot.id]; return { slot: slot.id, exId: x.exId, lo: x.lo, hi: x.hi, planned: x.sets.length, sets: x.sets.filter(s => s.done && +s.r > 0).map(s => ({ w: +s.w || 0, r: +s.r })), rating: x.rating, pain: x.pain, note: x.note, extra: !!slot.extra }; }).filter(l => !l.extra || l.sets.length);
     const durMin = dr.startedAt ? Math.max(1, Math.round((now - dr.startedAt) / 60000)) : null;
-    const { adj, prs } = this.applySession(D, dr.idx, logs, dr.recovery, now, durMin, false);
+    const hr = dr.startedAt ? window.LMTMove.HR.between(dr.startedAt, now.getTime()) : null;
+    const { adj, prs } = this.applySession(D, dr.idx, logs, dr.recovery, now, durMin, false, { hr });
     const entry = D.history[D.history.length - 1];
-    this.setState({ data: D, draft: this.mkDraft(D, D.nextIdx), confirm: false, timer: null, view: 'summary', previewIdx: null, summary: { name: entry.session, when: this.melFmt(now, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }), adj, prs, vol: this.vol(entry), sets: logs.reduce((a, l) => a + l.sets.length, 0), dur: durMin }, ai: { loading: true } }, () => { this.save(); this.wake(false); window.scrollTo(0, 0); this.analyse(entry, adj); });
+    this.setState({ data: D, draft: this.mkDraft(D, D.nextIdx), confirm: false, timer: null, view: 'summary', previewIdx: null, summary: { name: entry.session, when: this.melFmt(now, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }), adj, prs, vol: this.vol(entry), sets: logs.reduce((a, l) => a + l.sets.length, 0), dur: durMin, hr, kcal: window.LMTStats.liftKcal(entry, this.weightOf(D), D.profile, D.sex || 'male') }, ai: { loading: true } }, () => { this.save(); this.wake(false); window.scrollTo(0, 0); this.analyse(entry, adj); });
   }
   async analyse(e, adj) {
     try {
@@ -885,6 +1038,172 @@ class Component extends DCLogic {
       profile: on ? `<circle cx="12" cy="8.5" r="5" fill="${c}"/><circle cx="10.2" cy="8.8" r="1" fill="${bg}"/><circle cx="13.8" cy="8.8" r="1" fill="${bg}"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0Z" fill="${c}"/>` : `<circle cx="12" cy="8.5" r="5" ${st}/><circle cx="10.2" cy="8.8" r=".9" fill="${c}"/><circle cx="13.8" cy="8.8" r=".9" fill="${c}"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0" ${st}/>`
     }[k];
     return React.createElement('span', { style: { display: 'flex' }, dangerouslySetInnerHTML: { __html: `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:${on ? ink : 'currentColor'}">${svg}</svg>` } });
+  }
+
+
+  // ---------- heart rate, cardio and progress ----------
+  hrChip() {
+    const H = window.LMTMove.HR, st = H.status(), on = st.state === 'on' && st.bpm, lost = st.state === 'lost' || (st.state === 'on' && !st.bpm);
+    return React.createElement('button', { className: 'hrc' + (on ? ' on' : lost ? ' lost' : ''), onClick: () => { if (!H.supported() || st.state === 'on' || st.state === 'lost') this.setState({ sheet: 'hr' }); else H.connect(); } },
+      React.createElement('i', { className: 'ph-fill ph-heart' }), on ? `${st.bpm} bpm` : lost ? 'Reconnecting' : st.state === 'pairing' ? 'Pairing…' : 'Heart rate');
+  }
+  startCardio(gps) { window.LMTMove.RUN.start(this.state.cType, gps); this.setState({ cDone: null, cArm: 0, cToast: '' }); }
+  addCardio(out) {
+    const D = this.state.data, k = window.LMTStats.cardioKcal(out, this.weightOf(D), D.profile, D.sex || 'male');
+    if (k) { out.kcal = k.kcal; out.kcalHow = k.how; }
+    this.setData(DD => { (DD.cardio = DD.cardio || []).push(out); DD.cardio.sort((a, b) => a.ts < b.ts ? -1 : 1); }, { cDone: out.id, cMan: null, cArm: 0 });
+  }
+  finishCardio() {
+    const M = window.LMTMove, out = M.RUN.finish(); if (!out) return;
+    if (out.sec < 30) { this.setState({ cToast: 'Under 30 seconds, so it wasn’t saved.', cArm: 0 }); return; }
+    this.addCardio(out); window.scrollTo(0, 0);
+  }
+  saveManual() {
+    const m = this.state.cMan || {}, min = parseFloat(m.min), km = parseFloat(m.km), hr = parseInt(m.hr, 10); if (!(min > 0 && min < 1000)) return;
+    const end = Date.now(), out = { id: end, ts: new Date(end - min * 60000).toISOString(), end: new Date(end).toISOString(), type: this.state.cType, sec: Math.round(min * 60), dist: km > 0 ? Math.round(km * 1000) : 0, splits: [], route: [], gps: false, manual: true };
+    if (hr > 40 && hr < 230) out.hr = { avg: hr, max: hr, n: 0 };
+    this.addCardio(out);
+  }
+  exportTcx(c) { this.dl(`lean-muscle-${c.type}-${this.melIso(new Date(c.ts)).slice(0, 10)}.tcx`, window.LMTMove.tcx(c), 'application/vnd.garmin.tcx+xml'); }
+  cardioLine(c) { const T = window.LMTStats.CARDIO[c.type] || window.LMTStats.CARDIO.other, km = c.dist ? (c.dist / 1000).toFixed(2) + ' km' : '', pace = c.dist > 50 ? (c.type === 'cycle' ? `${(c.dist / c.sec * 3.6).toFixed(1)} km/h` : `${window.LMTMove.pace(c.sec / (c.dist / 1000))} /km`) : ''; return { T, km, pace }; }
+
+  cardioVals(D) {
+    const S = this.state, M = window.LMTMove, St = window.LMTStats, run = M.RUN.active(), T = St.CARDIO, type = run ? run.type : S.cType, info = T[type] || T.other;
+    const done = !run && S.cDone ? (D.cardio || []).find(c => c.id === S.cDone) : null, man = S.cMan || {};
+    const o = {
+      cTitle: run ? `${info.name} in progress` : done ? 'Saved' : 'Cardio', cPick: !run && !done, cLive: !!run, cShowDone: !!done,
+      cBack: () => { this.setState({ cDone: null }); this.go('home'); },
+      cTypes: Object.keys(T).map(k => ({ label: T[k].name, icon: `ph ph-${T[k].icon}`, cls: k === type ? 'on' : '', tap: () => this.setState({ cType: k }) })),
+      cmLabel: `Save ${info.name.toLowerCase()}`, cCanGps: info.gps,
+      cStartTitle: info.gps ? `Track a ${info.name.toLowerCase()} with GPS` : `Time your ${info.name.toLowerCase()}`,
+      cStartSub: info.gps ? 'Live distance, pace, kilometre splits and your route, using your phone’s GPS. No watch needed.' : 'Runs a timer, records heart rate if a sensor is connected, and estimates calories.',
+      cStartBtn: info.gps ? 'Start with GPS' : 'Start timer', cStartIcon: 'ph-fill ph-play', cStart: () => this.startCardio(info.gps), cStartNoGps: () => this.startCardio(false),
+      cmMin: man.min || '', cmKm: man.km || '', cmHr: man.hr || '', cmOff: !(parseFloat(man.min) > 0),
+      onCmMin: ev => this.setState({ cMan: Object.assign({}, man, { min: ev.target.value }) }), onCmKm: ev => this.setState({ cMan: Object.assign({}, man, { km: ev.target.value }) }), onCmHr: ev => this.setState({ cMan: Object.assign({}, man, { hr: ev.target.value }) }),
+      cmSave: () => this.saveManual(), cToast: S.cToast || ''
+    };
+    if (run) {
+      const st = M.RUN.stats(), gps = run.gps, hr = M.HR.status().bpm, kmh = st.sec > 0 ? st.dist / st.sec * 3.6 : 0;
+      const fast = st.splits.length ? Math.min(...st.splits) : 1;
+      const g = !gps ? ['#4db8ff', 'Timer running'] : st.paused ? ['#9ba9c0', 'Paused'] : st.err === 'denied' ? ['#ff5a3c', 'Location is blocked. Allow location for this site in your browser settings.'] : st.err === 'none' ? ['#ff5a3c', 'This browser has no GPS access.'] : !st.fix ? ['#ffb648', 'Finding GPS…'] : st.acc > 20 ? ['#ffb648', `Weak GPS (±${st.acc} m)`] : ['#5ee08a', `GPS good (±${st.acc} m)`];
+      Object.assign(o, {
+        gpsDot: { background: g[0] }, gpsText: g[1],
+        lvMain: gps ? (st.dist / 1000).toFixed(2) : this.dur(st.sec * 1000), lvUnit: gps ? 'km' : '',
+        lvTime: this.dur(st.sec * 1000), lvPace: !gps ? (st.sec ? `${Math.round(st.sec / 60)}` : '0') : type === 'cycle' ? kmh.toFixed(1) : M.pace(st.curPace || st.avgPace), lvPaceL: !gps ? 'Minutes' : type === 'cycle' ? 'km/h' : st.curPace ? 'Pace /km' : 'Avg /km',
+        lvHr: hr ? String(hr) : '–', lvGps: gps,
+        lvRoute: st.pts.length > 1 ? React.createElement('div', { style: { width: '100%' }, dangerouslySetInnerHTML: { __html: M.routeSvg(st.pts, 360, 200) } }) : 'Your route draws here as you move',
+        lvHasSplits: st.splits.length > 0, lvSplits: st.splits.map((x, i) => ({ k: `${i + 1} km`, t: M.pace(x), bar: { width: `${Math.max(20, fast / x * 100)}%` } })),
+        lvTip: gps ? 'Keep this screen open while you move. A web app can’t use GPS with the phone locked, so a locked stretch is joined with a straight line.' : 'Keep this screen open so the timer and heart rate keep recording.',
+        lvPauseTap: () => st.paused ? M.RUN.resume() : M.RUN.pause(), lvPauseIcon: st.paused ? 'ph-fill ph-play' : 'ph-fill ph-pause', lvPauseLabel: st.paused ? 'Resume' : 'Pause',
+        lvFinishLabel: S.cArm && Date.now() - S.cArm < 4000 ? 'Tap to save' : 'Finish',
+        lvFinish: () => { if (S.cArm && Date.now() - S.cArm < 4000) this.finishCardio(); else this.setState({ cArm: Date.now() }); }
+      });
+    }
+    if (done) {
+      const L = this.cardioLine(done);
+      Object.assign(o, {
+        cdTitle: `${L.T.name}${L.km ? ' · ' + L.km : ''}`,
+        cdStats: [{ k: 'Time', v: this.dur(done.sec * 1000) }, L.pace ? { k: done.type === 'cycle' ? 'Speed' : 'Pace', v: L.pace } : { k: 'Avg heart rate', v: done.hr ? `${done.hr.avg}` : '–' }, { k: done.kcalHow === 'hr' ? 'Calories (HR)' : 'Calories (est.)', v: done.kcal ? String(done.kcal) : '–' }],
+        cdHasRoute: (done.route || []).length > 1, cdRoute: React.createElement('div', { style: { width: '100%' }, dangerouslySetInnerHTML: { __html: M.routeSvg(done.route, 360, 200) } }),
+        cdExport: () => this.exportTcx(done), cdDone: () => { this.setState({ cDone: null }); this.go('home'); }
+      });
+    }
+    return o;
+  }
+
+  progressVals(D, view) {
+    const S = this.state, St = window.LMTStats, F = window.LMTFig, sex = D.sex || 'male', o = {};
+    o.progTabs = [['progress', 'Overview'], ['muscles', 'Muscles'], ['history', 'History']].map(([v, label]) => ({ label, on: String(view === v), tap: () => this.go(v) }));
+    if (view === 'progress') {
+      const wk = S.perKind === 'week', per = St.period(S.perKind, S.perOff), sm = St.summary(D, per, sex), pv = St.summary(D, St.period(S.perKind, S.perOff - 1), sex), st = St.streak(D, D.goal || 4);
+      const t = n => n >= 1000 ? `${(n / 1000).toFixed(n >= 1e5 ? 0 : 1)} t` : `${n} kg`, hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} min`;
+      const pct = pv.volume > 0 ? Math.round((sm.volume - pv.volume) / pv.volume * 100) : null;
+      const noW = !this.weightOf(D);
+      Object.assign(o, {
+        perKinds: [['week', 'Week'], ['month', 'Month']].map(([k, label]) => ({ label, on: String(S.perKind === k), tap: () => this.setState({ perKind: k, perOff: 0 }) })),
+        perLabel: per.label, perPrev: () => this.setState({ perOff: S.perOff - 1 }), perNext: () => S.perOff < 0 && this.setState({ perOff: S.perOff + 1 }), perNextOff: S.perOff >= 0,
+        perStats: [
+          { icon: 'ph ph-barbell', k: 'Sessions', v: String(sm.sessions), s: sm.cardio ? `+ ${sm.cardio} cardio` : `${sm.activeDays} active day${sm.activeDays === 1 ? '' : 's'}`, cls: 'stat' },
+          { icon: 'ph ph-stack', k: 'Lifted', v: t(sm.volume), s: `${sm.sets} sets`, cls: 'stat' },
+          { icon: 'ph ph-trophy', k: 'Records', v: String(sm.prs.length), s: sm.prs.length ? 'new bests' : 'none yet', cls: sm.prs.length ? 'stat hi' : 'stat' },
+          { icon: 'ph ph-timer', k: 'Time', v: hm(sm.minutes), s: sm.dist ? `${(sm.dist / 1000).toFixed(1)} km cardio` : 'training', cls: 'stat' },
+          { icon: 'ph ph-fire', k: 'Calories', v: sm.kcal ? sm.kcal.toLocaleString() : '–', s: noW && !sm.kcal ? 'log your weight' : sm.kcalFrom.hr ? 'incl. heart rate' : 'estimated', cls: 'stat' },
+          { icon: 'ph ph-lightning', k: 'Streak', v: `${st.cur} wk`, s: `best ${st.best} · ${D.goal || 4}/wk goal`, cls: st.cur >= 2 ? 'stat hi' : 'stat' }
+        ],
+        perIsWeek: wk, perIsMonth: !wk,
+        perCompare: pct == null ? '' : `${pct > 0 ? '+' : ''}${pct}% vs ${wk ? 'last week' : 'last month'}`,
+        hasPerPrs: sm.prs.length > 0, perPrs: sm.prs.slice(-6).reverse().map(p => ({ name: p.name.split(' (')[0], v: `${this.fw(p.w)} kg × ${p.r}` })),
+        kcalNote: 'Calories are estimates: 3.5 METs for lifting and the ACSM equations for runs and walks, or your heart rate when a sensor was connected.', kcalUrl1: St.SRC.met[1], kcalUrl2: St.SRC.keytel[1]
+      });
+      if (wk) { const mx = Math.max(1, ...sm.days.map(d => d.vol)); o.perBars = sm.days.map((d, i) => ({ val: d.vol ? (d.vol / 1000).toFixed(1) + 't' : '', cls: d.vol ? 'bar' : 'bar zero', style: { height: `${d.vol ? Math.max(8, d.vol / mx * 72) : 3}%` }, dot: d.cardio ? 'dot' : 'dot off', label: 'MTWTFSS'[i], lcls: d.day === per.today ? 'lbl today' : 'lbl' })); }
+      else { const lead = (new Date(per.from + 'T00:00:00Z').getUTCDay() + 6) % 7; o.calHead = 'MTWTFSS'.split('').map(l => ({ l })); o.calDays = Array.from({ length: lead }, () => ({ cls: 'd out', n: '' })).concat(sm.days.map(d => ({ n: +d.day.slice(8), cls: 'd' + (d.lift && d.cardio ? ' both' : d.lift ? ' lift' : d.cardio ? ' cardio' : '') + (d.day === per.today ? ' today' : '') }))); }
+    }
+    if (view === 'muscles') {
+      const per = St.period('week', S.mapOff), isDay = S.mapMode === 'day', B = this.balance(D), P = this.prof(D);
+      const dsel = S.mapDay && per.days.includes(S.mapDay) ? S.mapDay : per.days.includes(per.today) ? per.today : per.days[6];
+      const from = isDay ? dsel : per.from, to = isDay ? dsel : per.to, sets = St.setsByMuscle(D.history, this.EX, F.muscles, from, to), thr = isDay ? [1, 3, 6] : [1, 5, 10];
+      const trained = new Set(D.history.map(h => h.melIso.slice(0, 10)));
+      const fd = d => this.melFmt(new Date(d + 'T12:00:00Z'), { weekday: 'long', day: 'numeric', month: 'short' });
+      let note = 'Tap a muscle to see its sets and the exercises that worked it.';
+      if (S.selM) {
+        const names = []; D.history.forEach(h => { const d = h.melIso.slice(0, 10); if (d < from || d > to) return; h.exercises.forEach(e => { const ex = this.EX[e.id]; if (ex && e.sets.length && St.weights(ex.mus, F.muscles)[S.selM] && !names.includes(e.name.split(' (')[0])) names.push(e.name.split(' (')[0]); }); });
+        note = `${S.selM}: ${St.fmtN(sets[S.selM] || 0)} sets ${isDay ? 'on ' + fd(dsel) : per.label.toLowerCase().startsWith('this') || per.label.toLowerCase().startsWith('last') ? per.label.toLowerCase() : per.label}${names.length ? '. ' + names.join(', ') + '.' : '.'}`;
+      }
+      const col = { low: '#ffb648', build: '#3a7fd0', ideal: '#c6f432', high: '#ff5a7a' }, SC = 24, pc = v => `${Math.min(100, v / SC * 100)}%`;
+      const goalOk = ['muscle', 'shred'].includes(P.goal || 'muscle'), autoOn = P.autoBal !== false;
+      const autoText = !autoOn ? 'Off. Your plan’s sets stay exactly as written.' : !goalOk ? 'Only changes sets on the Build muscle and Get shredded goals.' : !B.enough ? 'Starts after about two weeks and 3 logged sessions.' : !B.consistent ? 'Waiting until you’re completing about 80% of your planned sessions, so it doesn’t add work you’re skipping.' : B.adjust.length ? `Next sessions: ${B.adjust.slice(0, 3).map(a => `${a.d > 0 ? '+1 set' : '−1 set'} ${a.m.toLowerCase()}`).join(', ')}${B.adjust.length > 3 ? ' and more' : ''}. Up to two changes per session.` : 'Your weekly sets are balanced. Nothing to change.';
+      const mode = S.tlMode, n = mode === 'days' ? 14 : 8, cols = St.timeline(D, this.EX, F.muscles, mode, n), tthr = mode === 'days' ? [1, 3, 6] : [1, 5, 10];
+      const rows = St.MUSCLES.filter(m => m !== 'Forearms');
+      Object.assign(o, {
+        mapModes: [['day', 'Day'], ['week', 'Week']].map(([k, label]) => ({ label, on: String(S.mapMode === k), tap: () => this.setState({ mapMode: k, selM: null }) })),
+        mapLabel: per.label, mapPrev: () => this.setState({ mapOff: S.mapOff - 1, mapDay: null }), mapNext: () => S.mapOff < 0 && this.setState({ mapOff: S.mapOff + 1, mapDay: null }), mapNextOff: S.mapOff >= 0,
+        mapIsDay: isDay, mapDays: per.days.map((d, i) => ({ dow: 'MTWTFSS'[i], n: +d.slice(8), cls: [trained.has(d) ? 'has' : '', d === dsel ? 'on' : ''].join(' '), tap: () => this.setState({ mapDay: d }) })),
+        muscleMap: React.createElement('div', { dangerouslySetInnerHTML: { __html: F.bodyMap(sets, { thr, sel: S.selM }) } }),
+        mapTap: ev => { const m = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-m'); this.setState({ selM: m && m !== S.selM ? m : null }); },
+        mapKey: (isDay ? ['0', '1–2', '3–5', '6+'] : ['0', '1–4', '5–9', '10+']).map((label, i) => ({ label, dot: { background: F.TONES[i], borderRadius: '50%' } })), mapNote: note,
+        balSub: B.sessions ? `avg of last ${Math.max(1, Math.round(Math.min(4, B.weeks)))} wk` : '',
+        balIntro: B.enough ? 'Hard sets per week for each muscle. Studies found more weekly sets meant more growth, with most of the benefit by 10–20; past that, extra sets add little and cost recovery.' : 'After about two weeks and 3 sessions, this shows which muscles get too little or too much work and evens it out.',
+        balRows: rows.map(m => { const r = B.rows.find(x => x.m === m); return { m, a: St.fmtN(r.a), vs: { color: B.enough ? col[r.level] : '#cdd8eb' }, band: { left: pc(10), width: `${10 / SC * 100}%` }, fill: { width: pc(r.a), background: B.enough ? col[r.level] : '#3a7fd0' }, plan: { left: pc(r.p), display: r.p ? 'block' : 'none' } }; }),
+        hasTips: B.enough && B.tips.length > 0,
+        balTips: B.tips.map(t => ({ text: t.text, icon: { behind: 'ph ph-calendar-x', low: 'ph ph-arrow-down', high: 'ph ph-warning', ratio: 'ph ph-scales' }[t.kind], ic: { color: { behind: '#ffb648', low: '#ffb648', high: '#ff5a7a', ratio: '#7cc8ff' }[t.kind] }, canAdd: t.kind !== 'high', btn: `Add a ${t.m.toLowerCase()} exercise today`, tap: () => this.setState({ sheet: 'add', addM: t.m, addQ: '' }) })),
+        autoText, autoOn: String(autoOn), autoToggle: () => { const DD = this.clone(this.state.data); DD.profile = Object.assign({}, DD.profile || {}, { autoBal: !autoOn }); this._balK = null; this.setState({ data: DD }, () => this.setState({ draft: this.redraft(DD) }, () => this.save())); },
+        balUrl1: St.SRC.dose[1], balUrl2: St.SRC.volume[1],
+        tlModes: [['days', '14 days'], ['weeks', '8 weeks']].map(([k, label]) => ({ label, on: String(mode === k), tap: () => this.setState({ tlMode: k }) })),
+        tlGrid: { gridTemplateColumns: `74px repeat(${n}, minmax(0,1fr))` },
+        tlHead: cols.map(c => mode === 'days' ? { a: c.sub, b: c.label } : { a: c.sub, b: c.label }),
+        tlCells: rows.reduce((a, m) => a.concat([{ cls: 'm', t: m, style: {} }], cols.map(c => ({ cls: 'c', t: '', style: { background: F.tone(c.sets[m] || 0, tthr) } }))), []),
+        tlNote: mode === 'days' ? 'Each square is one day, coloured by that muscle’s sets (1–2, 3–5, 6+).' : 'Each column is a week starting Monday, coloured by that muscle’s sets (1–4, 5–9, 10+).'
+      });
+    }
+    return o;
+  }
+
+  extraVals(D, dr, view) {
+    const S = this.state, St = window.LMTStats, F = window.LMTFig, M = window.LMTMove, H = M.HR, hs = H.status(), run = M.RUN.active();
+    const q = (S.addQ || '').trim().toLowerCase(), mf = S.addM || '';
+    let list = [];
+    if (S.sheet === 'add') {
+      const inSess = new Set(this.slotsOf(dr).map(sl => dr.ex[sl.id].exId));
+      list = Object.values(this.EX).filter(e => !inSess.has(e.id) && (!q || (e.name + ' ' + e.eq + ' ' + e.mus).toLowerCase().includes(q)) && (!mf || St.weights(e.mus, F.muscles)[mf]));
+      if (mf) list.sort((a, b) => (St.weights(b.mus, F.muscles)[mf] || 0) - (St.weights(a.mus, F.muscles)[mf] || 0));
+    }
+    const shown = list.slice(0, 20), cw = St.period('week', 0), cThis = (D.cardio || []).filter(c => { const d = St.day(c.ts); return d >= cw.from && d <= cw.to; });
+    let card;
+    if (run) { const st = M.RUN.stats(), T = St.CARDIO[run.type]; card = { cardCls: 'homecard running', cardIcon: `ph-fill ph-${T.icon}`, cardTitle: `${T.name} in progress`, cardSub: `${run.gps ? (st.dist / 1000).toFixed(2) + ' km · ' : ''}${this.dur(st.sec * 1000)}${st.paused ? ' · paused' : ''}` }; }
+    else card = { cardCls: 'homecard', cardIcon: 'ph-fill ph-person-simple-run', cardTitle: 'Cardio', cardSub: cThis.length ? `${cThis.length} this week${cThis.some(c => c.dist) ? ' · ' + (cThis.reduce((a, c) => a + (c.dist || 0), 0) / 1000).toFixed(1) + ' km' : ''}` : 'Run, walk or ride with live pace, splits and route' };
+    return Object.assign(card, {
+      goCardio: () => this.go('cardio'),
+      openAdd: () => this.setState({ sheet: 'add', addQ: '', addM: '' }), sheetAdd: S.sheet === 'add',
+      addSub: dr.startedAt ? 'Added to this session only. It’s logged and progressed like the rest.' : `Added to ${this.SESS[dr.idx].name} for today only. It’s logged and progressed like the rest.`,
+      addQ: S.addQ || '', onAddQ: ev => this.setState({ addQ: ev.target.value }),
+      addChips: [['', 'All']].concat(St.MUSCLES.map(m => [m, m])).map(([m, label]) => ({ label, cls: mf === m ? 'on' : '', tap: () => this.setState({ addM: m }) })),
+      addList: shown.map(e => ({ name: e.name, mus: e.mus, eq: e.eq, pic: S.sheet === 'add' ? this.dia(e.dg) : null, tap: () => this.addEx(e.id) })),
+      addNone: S.sheet === 'add' && !list.length,
+      hrChip: this.hrChip(), sheetHr: S.sheet === 'hr',
+      hrHelp: !H.supported() ? 'This browser can’t connect to Bluetooth sensors. Open the app in Chrome on an Android phone or a computer to pair one. iPhone browsers don’t support it.' : hs.state === 'on' ? `Connected to ${hs.name}${hs.bpm ? `, reading ${hs.bpm} bpm` : ''}. Heart rate is saved with every workout and cardio session while it’s connected.` : hs.state === 'lost' ? `Lost the connection to ${hs.name}. It keeps trying to reconnect; move the phone closer or tap Reconnect.` : 'Pair a Bluetooth heart-rate sensor to see live heart rate during workouts and runs.',
+      hrCan: H.supported() && hs.state !== 'on', hrBtn: hs.state === 'lost' ? 'Reconnect' : 'Pair a sensor', hrConnect: () => H.connect().then(ok => ok && this.setState({ sheet: null })),
+      hrIsOn: hs.state === 'on' || hs.state === 'lost', hrOff: () => { H.disconnect(); this.setState({ sheet: null }); }, hrName: hs.name
+    });
   }
 
   personalVals(D, view) {
@@ -941,8 +1260,8 @@ class Component extends DCLogic {
       sexOpts: [['male', 'Male'], ['female', 'Female']].map(([v, label]) => ({ label, cls: chip((D.sex || av.base) === v), tap: () => this.setEstSex(v) })),
       actOpts: P.ACTIVITY.map(([v, label, d]) => ({ label, d, cls: opt((p.activity || 'light') === v), tap: () => this.setProfile({ activity: v }) })),
       goalCards: P.GOALS.map(g => ({ label: g.name, d: g.line, icon: `ph ph-${g.icon}`, cls: opt(goal.id === g.id && !!p.goal || (!p.goal && g.id === 'muscle' && view !== 'setup')), tap: () => this.setGoal(g.id) })),
-      dayOpts: [2, 3, 4].map(n => ({ label: `${n} days`, cls: chip(days === n), tap: () => { this.setDays(n); this.setData(DD => { DD.plan = Object.assign({}, DD.plan, { chosen: true }); }); } })),
-      dayNote: days === 4 ? 'Upper / lower split: each muscle trained twice a week across four sessions.' : `Full-body sessions: every major muscle trained ${days === 3 ? 'three' : 'two'} times a week, which meets the twice-a-week guideline.`,
+      dayOpts: [1, 2, 3, 4, 5, 6].map(n => ({ label: n === 1 ? '1 day' : `${n} days`, cls: chip(days === n), tap: () => { this.setDays(n); this.setData(DD => { DD.plan = Object.assign({}, DD.plan, { chosen: true }); }); } })),
+      dayNote: { 1: 'One full-body session a week, rotating three workouts. It keeps strength, but training each muscle twice a week builds more, so add a day when you can.', 2: 'Full-body sessions: every major muscle trained twice a week, which meets the twice-a-week guideline.', 3: 'Full-body sessions: every major muscle trained three times a week.', 4: 'Upper / lower split: each muscle trained twice a week across four sessions.', 5: 'Upper / lower twice, plus a full-body day: most muscles trained two to three times a week.', 6: 'Push / pull / legs, twice through: each muscle trained twice a week with more sets per session. Keep at least one rest day.' }[days] || '',
       expOpts: P.EXPERIENCE.map(([v, label, d]) => ({ label, d, cls: opt((p.exp || 'some') === v), tap: () => this.setExp(v) })),
       expNote: (p.exp || 'some') === 'new' ? 'Your first block runs one set fewer on bigger lifts while you learn them.' : 'Sets stay at the full program volume.',
       tgtGoal: goal.name, tgtReady: tg.ready, tgtMissing: !tg.ready, tgtTiles: tiles, tgtNote: tg.note || '', tgtHow: how, goalWhy: why,
@@ -959,36 +1278,40 @@ class Component extends DCLogic {
 
   renderVals() {
     const S = this.state, D = S.data, dr = S.draft;
-    if (!this.defs() || !D || !dr) return { isHome: false, isWorkout: false, isSummary: false, isProgress: false, isHistory: false, isProgram: false, showNav: false, confirmOpen: false, sheetSession: false, sheetSwap: false, sheetDel: false };
-    const view = S.view, sess = this.SESS[dr.idx], now = S.now, B = this.BLOCKS[D.block], started = !!dr.startedAt;
+    if (!this.defs() || !D || !dr) return { isHome: false, isWorkout: false, isSummary: false, isProgress: false, isHistory: false, isMuscles: false, isCardio: false, isProgram: false, showNav: false, confirmOpen: false, sheetSession: false, sheetSwap: false, sheetDel: false, sheetAdd: false, sheetHr: false };
+    const view = S.view, sess = this.SESS[dr.idx], slots = this.slotsOf(dr), now = S.now, B = this.BLOCKS[D.block], started = !!dr.startedAt;
     const pill = (on, c) => ({ flex: 'none', height: 46, padding: '0 18px', borderRadius: 23, border: `1.5px solid ${on ? (c || this.LIME) : 'transparent'}`, background: on ? 'rgba(198,244,50,0.08)' : '#121a29', color: on ? (c || this.LIME) : '#e2e9f6', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 });
     const H = D.history;
     const dateLbl = h => h.noTime ? this.melFmt(new Date(h.ts), { weekday: 'short', day: 'numeric', month: 'short' }) : this.melFmt(new Date(h.ts), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
     const short = d => this.melFmt(new Date(d), { day: 'numeric', month: 'short' });
-    const nowIso = this.melIso(new Date()), hr = +nowIso.slice(11, 13), todayIso = nowIso.slice(0, 10), base = new Date(todayIso + 'T00:00:00Z'), dow = base.getUTCDay();
+    const nowIso = this.melIso(new Date()), hr = +nowIso.slice(11, 13), todayIso = nowIso.slice(0, 10), base = new Date(todayIso + 'T00:00:00Z'), dow = (base.getUTCDay() + 6) % 7;
+    const cDays = new Set((D.cardio || []).map(c => window.LMTStats.day(c.ts)));
     let weekCount = 0;
     const week = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(base.getTime() + (i - dow) * 864e5), iso = d.toISOString().slice(0, 10), done = H.some(h => h.melIso.slice(0, 10) === iso), today = iso === todayIso;
       if (done) weekCount++;
-      return { dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i], date: d.getUTCDate(), lbl: { fontSize: 14, color: today ? this.LIME : '#cdd8eb', fontWeight: 500 }, ring: { width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600, border: `2px solid ${done ? this.LIME : today ? '#35486c' : 'transparent'}`, color: today ? this.LIME : '#f2f6fd', background: done ? 'rgba(198,244,50,0.08)' : 'transparent' } };
+      const cd = cDays.has(iso);
+      return { dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], date: d.getUTCDate(), lbl: { fontSize: 14, color: today ? this.LIME : '#cdd8eb', fontWeight: 500 }, ring: { width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600, border: `2px solid ${done ? this.LIME : cd ? '#4db8ff' : today ? '#35486c' : 'transparent'}`, color: today ? this.LIME : '#f2f6fd', background: done ? 'rgba(198,244,50,0.08)' : cd ? 'rgba(77,184,255,0.1)' : 'transparent', boxShadow: done && cd ? '0 0 0 3px #090d14, 0 0 0 5px #4db8ff' : 'none' } };
     });
     const pIdx = S.previewIdx == null ? dr.idx : S.previewIdx;
-    const T = this.tpl(D); const sessChips = T.map(i => [this.SESS[i], i]).map(([s, i]) => ({ label: i === dr.idx ? `${s.name} · next` : s.name, icon: s.name.startsWith('Upper') ? 'ph ph-hand-fist' : s.name.startsWith('Full') ? 'ph ph-person-arms-spread' : 'ph ph-person-simple-walk', style: pill(i === pIdx), tap: () => this.setState({ previewIdx: i }) }));
+    const T = this.tpl(D); const sessChips = T.map(i => [this.SESS[i], i]).map(([s, i]) => ({ label: i === dr.idx ? `${s.name} · next` : s.name, icon: /^(Upper|Push|Pull)/.test(s.name) ? 'ph ph-hand-fist' : s.name.startsWith('Full') ? 'ph ph-person-arms-spread' : 'ph ph-person-simple-walk', style: pill(i === pIdx), tap: () => this.setState({ previewIdx: i }) }));
     const previewCards = this.SESS[pIdx].slots.map((slot, k) => { const e = pIdx === dr.idx ? this.EX[dr.ex[slot.id].exId] : this.exFor(D, slot), [lo, hi] = this.rangeFor(D, slot, e); return { name: e.name, meta: `${slot.sets} × ${lo}–${hi}`, diagram: this.dia(e.dg), tap: () => pIdx === dr.idx ? this.openWorkout(k) : this.setState({ previewIdx: pIdx }) }; });
     const recentHome = [...H].reverse().slice(0, 3).map(h => ({ tap: () => this.setState({ openHist: h.id }, () => this.go('history')), name: h.session, when: `${dateLbl(h)} · ${this.vol(h).toLocaleString()} kg`, big: h.durationMin || '', unit: h.durationMin ? 'min' : '' }));
-    let tot = 0, done = 0; sess.slots.forEach(s => dr.ex[s.id].sets.forEach(z => { tot++; if (z.done) done++; }));
+    let tot = 0, done = 0; slots.forEach(s => dr.ex[s.id].sets.forEach(z => { tot++; if (z.done) done++; }));
 
     const recLab = { green: 'Normal', amber: 'Poor sleep / low BioCharge', red: 'High fatigue' };
     const recoveryOpts = ['green', 'amber', 'red'].map(r => ({ label: r[0].toUpperCase() + r.slice(1), style: Object.assign(pill(dr.recovery === r, this.RC[r]), { flex: 1, padding: 0, justifyContent: 'center', height: 42, fontSize: 14 }), dot: { width: 10, height: 10, borderRadius: '50%', background: this.RC[r] }, tap: () => this.upd(d => { d.recovery = d.recovery === r ? null : r; }) }));
     const tm = S.timer, remain = tm ? Math.max(0, Math.ceil((tm.end - now) / 1000)) : 0;
-    const ci = Math.min(dr.cur || 0, sess.slots.length - 1), slot = sess.slots[ci], x = dr.ex[slot.id], ex = this.EX[x.exId];
+    const ci = Math.min(dr.cur || 0, slots.length - 1), slot = slots[ci], x = dr.ex[slot.id], ex = this.EX[x.exId];
     const lab = { easy: ['Easy', '3+ RIR'], target: ['Target', '1–2 RIR'], hard: ['Hard', '0 RIR / form slip'] };
     const prev = this.lastLog(D, ex.id);
     const pts = H.map(h => { const e = h.exercises.find(z => z.id === ex.id && z.sets.length); return e ? { x: short(h.ts), v: Math.max(...e.sets.map(s => s.w)) } : null; }).filter(Boolean).slice(-6);
-    const planId = this.exFor(D, slot).id;
+    const planId = slot.extra ? x.exId : this.exFor(D, slot).id;
     const cur = {
       hero: this.dia(ex.dg, true), name: ex.name, eq: ex.eq, rest: slot.rest.replace('m', ' min').replace('s', ' s'), muscles: ex.mus,
-      scheme: `${x.sets.length} sets × ${x.lo}–${x.hi} reps${ex.uni ? ' / side' : ''}${D.reduceNext ? ' · −1 set (recovery)' : ''}${x.exId !== planId ? ' · swapped today' : ''}`,
+      scheme: `${x.sets.length} sets × ${x.lo}–${x.hi} reps${ex.uni ? ' / side' : ''}${D.reduceNext && !slot.extra ? ' · −1 set (recovery)' : ''}${x.exId !== planId ? ' · swapped today' : ''}`,
+      isExtra: !!slot.extra, notExtra: !slot.extra, removeTap: () => this.removeEx(slot.id), hasBal: !!x.bal, balText: x.bal ? `${x.bal.d > 0 ? '+1 set' : '−1 set'} · ${x.bal.m.toLowerCase()} ${x.bal.d > 0 ? 'under 10 sets a week' : 'over 20 sets a week'}` : '', balTap: () => this.go('muscles'),
+      addSet: () => this.setCount(slot.id, 1), rmSet: () => this.setCount(slot.id, -1), rmSetOff: x.sets.length < 2 || x.sets[x.sets.length - 1].done, addSetOff: x.sets.length >= 8,
       swapTap: () => this.setState({ sheet: 'swap', swapSlot: slot.id }),
       restTap: () => this.startTimer(this.restSec(slot.rest)), infoTap: () => this.openInfo(ex.id), setup: ex.setup, steps: ex.steps.map((t, i) => ({ n: i + 1, text: t })), avoid: ex.avoid,
       hasWarm: !!ex.c && x.tw > 0, warm: `Warm-up first: ${this.fw(this.rnd(ex, x.tw * 0.5))} kg × 8, then ${this.fw(this.rnd(ex, x.tw * 0.75))} kg × 3. Rest 60 s, then start your working sets.`,
@@ -1010,15 +1333,15 @@ class Component extends DCLogic {
       big: this.fw(x.tw), bigSub: pts.length ? `Today’s target · best logged ${this.fw(Math.max(...pts.map(p => p.v)))} kg` : 'Today’s target. This starting weight is an estimate, so adjust it if it feels off.',
       chart: this.chart(pts, 'ex')
     };
-    const pager = sess.slots.map((s, k) => { const xx = dr.ex[s.id], all = xx.sets.every(z => z.done), on = k === ci; return { n: all ? '✓' : k + 1, tap: () => this.upd(d => { d.cur = k; }, () => window.scrollTo(0, 0)), style: { flex: 'none', width: 48, height: 48, borderRadius: '50%', border: `1.5px solid ${all ? this.LIME : 'transparent'}`, background: on ? this.LIME : '#121a29', color: on ? '#0c110a' : all ? this.LIME : '#cdd8eb', fontSize: 16, fontWeight: 700, cursor: 'pointer' } }; });
-    const isLast = ci === sess.slots.length - 1;
+    const pager = slots.map((s, k) => { const xx = dr.ex[s.id], all = xx.sets.every(z => z.done), on = k === ci; return { n: all ? '✓' : k + 1, tap: () => this.upd(d => { d.cur = k; }, () => window.scrollTo(0, 0)), style: { flex: 'none', width: 48, height: 48, borderRadius: '50%', border: `1.5px solid ${all ? this.LIME : 'transparent'}`, background: on ? this.LIME : '#121a29', color: on ? '#0c110a' : all ? this.LIME : '#cdd8eb', fontSize: 16, fontWeight: 700, cursor: 'pointer' } }; });
+    const isLast = ci === slots.length - 1;
     const savedT = S.savedAt ? this.melFmt(new Date(S.savedAt), { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
     const sheetBtn = (kind) => ({ flexShrink: 0, height: 54, borderRadius: 27, fontSize: 16, fontWeight: 700, cursor: 'pointer', border: kind === 'lime' ? 'none' : `1.5px solid ${kind === 'red' ? this.RC.red : '#35486c'}`, background: kind === 'lime' ? `linear-gradient(90deg,${this.LIME},#5fe0c0)` : 'transparent', color: kind === 'lime' ? '#0c110a' : kind === 'red' ? this.RC.red : '#f2f6fd' });
 
     const swSlot = S.sheet === 'swap' && this.SLOT[S.swapSlot];
     const swCur = swSlot ? dr.ex[swSlot.id].exId : null, swBlockPlan = swSlot ? swSlot.opts[B.v] : null;
     const swapOpts = swSlot ? swSlot.opts.filter(id => id !== swCur).map(id => { const e = this.EX[id]; return { name: e.name, eq: e.eq, diagram: this.dia(e.dg), info: () => this.openInfo(id), today: () => this.swapEx(swSlot.id, id, false), always: () => this.swapEx(swSlot.id, id, true), alwaysLabel: id === swBlockPlan ? 'Back to plan' : 'Always use', tag: id === swBlockPlan ? 'Plan' : '' }; }) : [];
-    const delH = S.sheet === 'del' ? H.find(h => h.id === S.delId) : null;
+    const delH = S.sheet === 'del' ? (S.delKind === 'cardio' ? (D.cardio || []).find(c => c.id === S.delId) : H.find(h => h.id === S.delId)) : null;
 
     const sm = S.summary || { adj: [], prs: [], name: '', when: '', vol: 0, sets: 0, dur: null }, ai = S.ai || {};
     const seen = {}; H.forEach(h => h.exercises.forEach(e => { if (e.sets.length) seen[e.id] = e.name; }));
@@ -1029,9 +1352,9 @@ class Component extends DCLogic {
     const lockList = Object.keys(D.locks).map(sid => { const sl = this.SLOT[sid]; return { text: `${this.EX[sl.opts[D.locks[sid]]].name} replaces ${this.EX[sl.opts[B.v]].name}`, tap: () => this.setData(d => { delete d.locks[sid]; delete d.mlocks[sid]; }) }; });
 
     return {
-      isHome: view === 'home', isWorkout: view === 'workout', isSummary: view === 'summary', isProgress: view === 'progress', isHistory: view === 'history', isProgram: view === 'program', isProfile: view === 'profile', isAvatar: view === 'avatar', isSetup: view === 'setup', showNav: !['workout', 'avatar', 'setup'].includes(view),
+      isHome: view === 'home', isWorkout: view === 'workout', isSummary: view === 'summary', isProgress: view === 'progress', isHistory: view === 'history', isProgram: view === 'program', isProfile: view === 'profile', isAvatar: view === 'avatar', isSetup: view === 'setup', isMuscles: view === 'muscles', isCardio: view === 'cardio', showNav: !['workout', 'avatar', 'setup', 'cardio'].includes(view),
       greet: (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (this.prof(D).name ? `, ${this.prof(D).name.trim().split(' ')[0]}` : ''), blockLabel: `Block ${D.block + 1}: ${B.name}`, weekGoal: `${weekCount}/${D.goal || 4}`,
-      heroTitle: sess.name, heroSub: started ? `In progress · ${Math.floor((now - dr.startedAt) / 60000)} min · ${done}/${tot} sets` : `${sess.slots.length} exercises · ${tot} sets`, heroBtn: started ? 'Resume' : 'Start',
+      heroTitle: sess.name, heroSub: started ? `In progress · ${Math.floor((now - dr.startedAt) / 60000)} min · ${done}/${tot} sets` : `${slots.length} exercises · ${tot} sets`, heroBtn: started ? 'Resume' : 'Start',
       heroTap: () => started ? this.go('workout') : this.startSession(), heroStarted: started, heroChip: `${this.ch(D).name} · ${B.name}`,
       heroVideo: (() => { const c = this.ch(D), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; return React.createElement('video', { key: c.id, className: 'hv-video', src: c.video, poster: c.poster, autoPlay: !still, muted: true, loop: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, 'aria-hidden': 'true', tabIndex: -1, ref: el => { if (el && !still) { el.muted = true; el.defaultMuted = true; el.setAttribute('muted', ''); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); } } }); })(),
       restartSession: () => this.restartSession(), discardSession: () => this.discardSession(),
@@ -1040,10 +1363,10 @@ class Component extends DCLogic {
       goHome: () => this.go('home'), goHistory: () => this.go('history'), goProgress: () => this.go('progress'), goProgram: () => this.go('program'), goProfile: () => this.go('profile'), goSettings: () => this.setState({ progTab: 'settings' }, () => this.go('program')),
       planOn: S.progTab === 'plan', settingsOn: S.progTab === 'settings', showPlan: () => this.setState({ progTab: 'plan' }), showSettings: () => this.setState({ progTab: 'settings' }),
       initial: window.LMTAccount.email().slice(0, 1).toUpperCase(), noInitial: !window.LMTAccount.email(),
-      posLabel: `Exercise ${ci + 1} of ${sess.slots.length}`,
+      posLabel: `Exercise ${ci + 1} of ${slots.length}`,
       workoutPad: { padding: `0 16px ${tm ? 200 : 130}px`, display: 'flex', flexDirection: 'column', gap: 16 },
-      tabs: [['home', 'Home', () => this.go('home')], ['train', 'Train', () => this.openWorkout()], ['progress', 'Progress', () => this.go('progress')], ['plan', 'Plan', () => this.go('program')], ['profile', 'Profile', () => this.go('profile')]].map(([k, label, tap]) => { const on = { home: view === 'home' || view === 'summary', train: false, progress: view === 'progress' || view === 'history', plan: view === 'program', profile: view === 'profile' }[k]; return { label, tap, cls: on ? 'on' : '', current: on ? 'page' : 'false', svg: this.icon(k, on) }; }),
-      ...this.personalVals(D, view),
+      tabs: [['home', 'Home', () => this.go('home')], ['train', 'Train', () => this.openWorkout()], ['progress', 'Progress', () => this.go('progress')], ['plan', 'Plan', () => this.go('program')], ['profile', 'Profile', () => this.go('profile')]].map(([k, label, tap]) => { const on = { home: view === 'home' || view === 'summary', train: false, progress: view === 'progress' || view === 'history' || view === 'muscles', plan: view === 'program', profile: view === 'profile' }[k]; return { label, tap, cls: on ? 'on' : '', current: on ? 'page' : 'false', svg: this.icon(k, on) }; }),
+      ...this.personalVals(D, view), ...this.progressVals(D, view), ...this.cardioVals(D), ...this.extraVals(D, dr, view),
       wTitle: sess.name, elapsed: started ? this.dur(now - dr.startedAt) : 'Not started', savedText: savedT ? `Saved ${savedT}` : 'Auto-save on',
       openMenu: () => this.setState({ sheet: 'session' }),
       recoveryOpts, recoveryNote: dr.recovery ? recLab[dr.recovery] : 'Optional check-in',
@@ -1056,7 +1379,7 @@ class Component extends DCLogic {
       prevEx: () => ci > 0 && this.upd(d => { d.cur = ci - 1; }, () => window.scrollTo(0, 0)),
       prevStyle: { width: 58, height: 58, flex: 'none', borderRadius: '50%', border: 'none', background: '#121a29', fontSize: 22, cursor: ci > 0 ? 'pointer' : 'default', opacity: ci > 0 ? 1 : 0.35, display: 'flex', alignItems: 'center', justifyContent: 'center' },
       nextEx: () => isLast ? this.setState({ confirm: true }) : this.upd(d => { d.cur = ci + 1; }, () => window.scrollTo(0, 0)),
-      nextLabel: isLast ? 'Finish workout' : `Next · ${this.EX[dr.ex[sess.slots[ci + 1].id].exId].name.split(' (')[0]}`,
+      nextLabel: isLast ? 'Finish workout' : `Next · ${this.EX[dr.ex[slots[ci + 1].id].exId].name.split(' (')[0]}`,
       askFinish: () => this.setState({ confirm: true }), confirmOpen: S.confirm, closeConfirm: () => this.setState({ confirm: false }), stopProp: e => e.stopPropagation(),
       confirmText: `${done} of ${tot} sets ticked · ${started ? this.dur(now - dr.startedAt) : 'timer not started'}. Unticked sets won’t be logged. Everything else is already saved.`,
       submit: () => this.submit(),
@@ -1066,8 +1389,8 @@ class Component extends DCLogic {
       btnLime: sheetBtn('lime'), btnPlain: sheetBtn('plain'), btnRed: sheetBtn('red'),
       sessOpts: T.map(i => [this.SESS[i], i]).map(([s, i]) => ({ label: i === dr.idx ? `${s.name} · current` : i === D.nextIdx ? `${s.name} · next in rotation` : s.name, tap: () => i !== dr.idx && this.switchSession(i), style: Object.assign(pill(i === dr.idx), { width: '100%', justifyContent: 'space-between', flexShrink: 0 }) })),
       swapSub: swSlot ? `Same muscles: ${this.EX[swCur].mus}. Use one if the machine is taken or the exercise doesn’t feel right today.` : '', swapOpts,
-      delText: delH ? `${delH.session} · ${dateLbl(delH)}. Your targets are recalculated from the sessions that remain.` : '', confirmDel: () => delH && this.deleteSession(delH.id),
-      sumTitle: sm.name, sumWhen: sm.when + ' · Melbourne', sumStats: [{ label: 'Duration', val: sm.dur ? `${sm.dur} min` : '—' }, { label: 'Volume', val: `${sm.vol.toLocaleString()} kg` }, { label: 'Sets', val: sm.sets }],
+      delText: delH ? (S.delKind === 'cardio' ? `${(window.LMTStats.CARDIO[delH.type] || {}).name || 'Cardio'} · ${dateLbl(delH)}. This can’t be undone.` : `${delH.session} · ${dateLbl(delH)}. Your targets are recalculated from the sessions that remain.`) : '', confirmDel: () => delH && (S.delKind === 'cardio' ? this.setData(DD => { DD.cardio = (DD.cardio || []).filter(c => c.id !== delH.id); }, { sheet: null, openHist: null, toast: 'Cardio deleted.' }) : this.deleteSession(delH.id)),
+      sumTitle: sm.name, sumWhen: sm.when + ' · Melbourne', sumStats: [{ label: 'Duration', val: sm.dur ? `${sm.dur} min` : '—' }, { label: 'Volume', val: `${sm.vol.toLocaleString()} kg` }, { label: 'Sets', val: sm.sets }].concat(sm.hr ? [{ label: 'Avg heart rate', val: `${sm.hr.avg}` }, { label: 'Max heart rate', val: `${sm.hr.max}` }] : [], sm.kcal ? [{ label: sm.kcal.how === 'hr' ? 'Calories (HR)' : 'Calories (est.)', val: `${sm.kcal.kcal}` }] : []),
       hasPrs: !!(sm.prs && sm.prs.length), prList: (sm.prs || []).map(text => ({ text })),
       sumAdj: sm.adj.map(text => ({ text })), aiLoading: !!ai.loading, aiErr: !!ai.err, aiLines: (ai.lines || []).map(text => ({ text })), nextName: this.SESS[D.nextIdx].name,
       hasHistory: H.length > 0, noHistory: !H.length,
@@ -1078,9 +1401,13 @@ class Component extends DCLogic {
       bodyInput: S.bodyInput, onBody: ev => this.setState({ bodyInput: ev.target.value }), logBody: () => this.logBody(),
       bodySub: bLast ? `${this.fw(bLast.kg)} kg · ${short(bLast.ts)}${body.length > 1 ? ` · ${bLast.kg - body[0].kg >= 0 ? '+' : ''}${this.fw(bLast.kg - body[0].kg)} kg since start` : ''}` : 'Weigh in 1–2× a week, same time of day',
       bodyChart: this.chart(body.slice(-8).map(b => ({ x: short(b.ts), v: b.kg })), 'body'),
-      histList: [...H].reverse().map(h => ({ name: h.session, when: dateLbl(h) + (h.noTime ? ' · baseline' : ''), vol: `${this.vol(h).toLocaleString()} kg`, dur: h.durationMin ? `${h.durationMin} min` : '', open: S.openHist === h.id, tap: () => this.setState({ openHist: S.openHist === h.id ? null : h.id }), delTap: () => this.setState({ sheet: 'del', delId: h.id }), dot: { width: 12, height: 12, borderRadius: '50%', flex: 'none', background: h.recovery ? this.RC[h.recovery] : '#35486c' }, details: h.exercises.map(e => ({ name: e.name, sets: (e.sets.map(s => `${this.fw(s.w)}×${s.r}`).join(' · ') || 'skipped') + ` · ${lab[e.rating][0]}${e.pain ? ' · joint pain' : ''}${e.note ? ' · ' + e.note : ''}` })) })),
+      noActivity: !H.length && !(D.cardio || []).length,
+      histList: H.map(h => ({ ts: h.ts, h })).concat((D.cardio || []).map(c => ({ ts: c.ts, c }))).sort((a, b) => a.ts < b.ts ? 1 : -1).map(({ h, c }) => {
+        if (c) { const L = this.cardioLine(c), id = c.id; return { name: L.T.name, icon: `ph-fill ph-${L.T.icon}`, when: dateLbl(c) + (c.manual ? ' · logged' : ''), vol: L.km || (c.kcal ? `${c.kcal} kcal` : ''), dur: `${Math.max(1, Math.round(c.sec / 60))} min`, open: S.openHist === id, tap: () => this.setState({ openHist: S.openHist === id ? null : id }), delTap: () => this.setState({ sheet: 'del', delId: id, delKind: 'cardio' }), dot: { width: 38, height: 38, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: '#13324f', color: '#4db8ff' }, hasRoute: (c.route || []).length > 1, route: React.createElement('div', { dangerouslySetInnerHTML: { __html: window.LMTMove.routeSvg(c.route, 360, 180) } }), exportTap: () => this.exportTcx(c), details: [L.pace ? { name: c.type === 'cycle' ? 'Average speed' : 'Average pace', sets: L.pace } : null, (c.splits || []).length ? { name: 'Splits', sets: c.splits.map((x, k) => `${k + 1} km ${window.LMTMove.pace(x)}`).join(' · ') } : null, c.hr ? { name: 'Heart rate', sets: c.hr.n ? `avg ${c.hr.avg} · max ${c.hr.max} bpm` : `avg ${c.hr.avg} bpm` } : null, c.kcal ? { name: 'Calories', sets: `${c.kcal} kcal ${c.kcalHow === 'hr' ? 'from heart rate' : 'estimated'}` } : null, c.gap ? { name: 'GPS', sets: 'Part of the route was recorded with the screen off and joined with a straight line.' } : null].filter(Boolean) }; }
+        return { name: h.session, icon: 'ph-fill ph-barbell', when: dateLbl(h) + (h.noTime ? ' · baseline' : ''), vol: `${this.vol(h).toLocaleString()} kg`, dur: h.durationMin ? `${h.durationMin} min` : '', open: S.openHist === h.id, tap: () => this.setState({ openHist: S.openHist === h.id ? null : h.id }), delTap: () => this.setState({ sheet: 'del', delId: h.id, delKind: 'lift' }), dot: { width: 38, height: 38, borderRadius: 12, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: '#16273e', color: h.recovery ? this.RC[h.recovery] : this.LIME }, hasRoute: false, route: null, exportTap: () => {}, details: (h.hr ? [{ name: 'Heart rate', sets: `avg ${h.hr.avg} · max ${h.hr.max} bpm` }] : []).concat(h.exercises.map(e => ({ name: e.name + (e.extra ? ' · added' : ''), sets: (e.sets.map(s => `${this.fw(s.w)}×${s.r}`).join(' · ') || 'skipped') + ` · ${lab[e.rating][0]}${e.pain ? ' · joint pain' : ''}${e.note ? ' · ' + e.note : ''}` }))) };
+      }),
       exportCsv: () => this.exportCsv(), toast: S.toast,
-      blocks: this.BLOCKS.map((b, i) => ({ title: `Block ${i + 1} · ${b.name}`, desc: b.desc, status: i === D.block ? `Now · ${D.blockCount}/${this.blockLen(D)}` : 'Rotates in automatically', style: { borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, background: i === D.block ? 'rgba(198,244,50,0.07)' : '#121a29', border: `1.5px solid ${i === D.block ? this.LIME : 'transparent'}` }, bar: { height: '100%', background: this.LIME, width: i === D.block ? `${D.blockCount / this.BLOCK_LEN * 100}%` : '0%' } })),
+      blocks: this.BLOCKS.map((b, i) => ({ title: `Block ${i + 1} · ${b.name}`, desc: b.desc, status: i === D.block ? `Now · ${D.blockCount}/${this.blockLen(D)}` : 'Rotates in automatically', style: { borderRadius: 24, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, background: i === D.block ? 'rgba(198,244,50,0.07)' : '#121a29', border: `1.5px solid ${i === D.block ? this.LIME : 'transparent'}` }, bar: { height: '100%', background: this.LIME, width: i === D.block ? `${D.blockCount / this.blockLen(D) * 100}%` : '0%' } })),
       progSessions: T.map(i => this.SESS[i]).map(s => ({ name: s.name, items: s.slots.map(sl => { const e = this.exFor(D, sl), [lo, hi] = this.rangeFor(D, sl, e), t = this.targetFor(D, e, lo, hi, sl); return { info: () => this.openInfo(this.exFor(D, sl).id), name: e.name, scheme: `${sl.sets}×${lo}–${hi} · ${this.fw(t.w)} kg` }; }) })),
       goalOpts: [3, 4].map(n => ({ label: `${n} sessions / week`, style: Object.assign(pill((D.goal || 4) === n), { flex: 1, justifyContent: 'center' }), tap: () => this.setData(d => { d.goal = n; }) })),
       safeguards: [{ text: 'Double progression: when you hit the top of the rep range at Easy or Target, the load goes up 2.5–5%.' }, { text: 'Rated Hard twice in a row, or under the rep range twice in a row, cuts the load by 5%.' }, { text: D.reduceNext ? 'Recovery safeguard ACTIVE: next session runs 1 fewer set per exercise.' : 'Recovery Amber/Red two sessions in a row removes 1 set per exercise for the next session.' }, { text: 'Joint pain flagged twice swaps in a joint-friendly alternative. Never prescribed: behind-the-neck presses/pulldowns, narrow upright rows, bench dips, kipping, or heavy deadlifts/back squats to failure.' }, { text: 'A lift you haven’t logged yet starts from an estimate, so correct the weight the first time you do it.' }],
